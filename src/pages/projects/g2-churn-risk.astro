@@ -1,0 +1,692 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ChurnAlertExample from '../../components/ChurnAlertExample.astro';
+import PulseWatchDemo from '../../components/PulseWatchDemo';
+import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
+import { caseStudies } from '../../data/caseStudies';
+---
+<BaseLayout title="Churn-Risk Alert Agent at G2 — Daniil Guchua" description="How I built a production agent that connects customer conversations, CRM records and product usage to explain renewal risk across 630+ accounts.">
+  <CaseStudyHeader study={caseStudies[0]} headline="Building a churn-risk agent for 630+ accounts at G2">
+    G2 asked me to send customer health scores to Slack. After 13 interviews with nine customer success managers and a review of roughly 200 customer calls, I proposed a different alert. I built an agent that combines product usage, Salesforce records, emails, Gong calls and Slack conversations to explain what changed, who to contact and what to do before renewal.
+  </CaseStudyHeader>
+  <div class="frame">
+    <div class="stack-lg">
+      <p class="byline">Daniil Guchua</p>
+  <dl class="meta">
+    <div><dt>My role</dt><dd>CSM interviews, backtesting, system design, implementation, rollout and weekly reviews</dd></div>
+    <div><dt>Worked with</dt><dd>Customer Success and Account Management leadership, GTM Engineering</dd></div>
+    <div><dt>Timeline</dt><dd>June 2026 to present. First alerts live August 7.</dd></div>
+    <div><dt>System</dt><dd>7 n8n workflows, 189 nodes including 78 JavaScript nodes, Postgres and an LLM</dd></div>
+  </dl>
+  <nav class="toc" aria-label="On this page">
+    <a href="#problem">Original brief</a>
+    <a href="#discovery">CSM interviews</a>
+    <a href="#backtest">Backtest</a>
+    <a href="#account-context">Account data</a>
+    <a href="#alert">Alert excerpts</a>
+    <a href="#feedback">Weekly reviews</a>
+    <a href="#loop">Claims and follow-up</a>
+    <a href="#manager-dashboard">Manager dashboard</a>
+    <a href="#rollout">Rollout</a>
+    <a href="#results">Results</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#llm">LLM design</a>
+    <a href="#reliability">Reliability</a>
+    <a href="#lessons">Lessons</a>
+  </nav>
+</div>
+
+<section id="problem" class="stack measure">
+  <h2>The original brief was to send the score</h2>
+  <p>G2’s Customer Success team already had Pulse, a health score for each customer product. It lived in a dashboard that reps had to remember to check. The proposed notification was straightforward. When an account fell into a risk band, send the owner its current score.</p>
+  <blockquote>
+    <p>"There's no alert. I just have to remember to look."</p>
+    <footer>Customer Success Manager, discovery interview</footer>
+  </blockquote>
+  <p>Before a rep could reach out, they had to check Salesforce for open renewals, meetings and email exchanges, read Gong calls and Slack threads, look up usage in Looker, then pull reviews and buyer intent from G2’s tools. Reconstructing one account took two or more hours across five systems.</p>
+  <p>Moving the number into Slack would save a lookup. The CSM would still have to work out why it was low, whether it fit what the customer had just said, and what to do about the renewal.</p>
+  <ul class="chips" aria-label="What I owned">
+    <li class="chip lg">Discovery and requirements</li>
+    <li class="chip lg">Signal backtesting in SQL</li>
+    <li class="chip lg">Workflow and agent architecture</li>
+    <li class="chip lg">Context design and evals</li>
+    <li class="chip lg">Production reliability</li>
+    <li class="chip lg">Rollout and measurement</li>
+  </ul>
+</section>
+
+<section id="discovery" class="stack">
+  <p class="eyebrow">Before writing code</p>
+  <h2>What the CSMs knew that Pulse couldn’t see</h2>
+  <div class="split">
+    <div class="stack measure">
+      <p>I spent my first weeks embedded with Customer Success. In interviews, I asked how CSMs decided whether a flag deserved action. On customer calls, I listened for the details behind that decision. Had the buyer raised a concern about renewal? Had the rep and customer already agreed on a plan to get usage back up?</p>
+      <p>CSMs wanted an alert that knew the account the way they did. If a rep had already worked out a plan with the customer, another warning about low usage made the next alert easier to dismiss.</p>
+      <p>I proposed using Pulse to decide which accounts to investigate. Then I’d reconstruct the renewal from the records a CSM would check. If a buyer had answered by email after a difficult call, or a rep had already booked a meeting, the next recommendation had to reflect that.</p>
+    </div>
+    <figure class="account-map">
+      <figcaption>How the agent builds an account history</figcaption>
+      <dl>
+        <div><dt>Looker &amp; G2 APIs</dt><dd>Pulse history, usage, reviews and buyer intent</dd></div>
+        <div><dt>Salesforce</dt><dd>Contracts, renewals, contacts and meetings</dd></div>
+        <div><dt>Email &amp; Gong</dt><dd>Replies, objections and agreed next steps</dd></div>
+        <div><dt>Slack</dt><dd>Account updates and work already in motion</dd></div>
+      </dl>
+      <div class="account-step"><strong>One record per customer</strong><span>Match people to products, renewals and conversations.</span></div>
+      <div class="account-step"><strong>Recommendation in Slack</strong><span>Explain the risk and name the next action and the person to contact.</span></div>
+    </figure>
+  </div>
+  <ul class="dots">
+    <li><strong>An audit of the team's existing automations.</strong> Many had been built and few were used. The ones that failed added a place to look. That set a rule for this project: deliver into the Slack channel where the account is already discussed.</li>
+    <li><strong>The churn numbers, verified in the warehouse.</strong> I rebuilt the figures in Snowflake instead of reading them off a dashboard and found a filter that silently dropped non-renewals with a NULL value. It had inverted the split between full-account churn and downgrades. The corrected number pointed retention work at saving whole accounts.</li>
+    <li><strong>22 automation opportunities scoped.</strong> The churn agent was one of the first two that leadership approved.</li>
+  </ul>
+  <blockquote>
+    <p>"Pull from Looker, feed Claude. Claude is for synthesis, not data-fetching."</p>
+    <footer>A CSM who had built agents of their own. It became the architecture rule for everything after.</footer>
+  </blockquote>
+</section>
+
+<section id="backtest" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Evidence before build</p>
+    <h2>Backtesting the signal on three cohorts</h2>
+    <p>Before building anything I tested whether the health score predicted churn, and which version of it. Each test was out-of-time: the score was read three months before renewal and the outcome measured at renewal, across three quarterly cohorts in Snowflake. Two signals I expected to work failed, and I dropped them.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Question</th><th>What the data showed</th><th>Design decision</th></tr></thead>
+      <tbody>
+        <tr><td>Does a low health score predict churn?</td><td>Yes. Lift was 2.1 to 2.4 times the base rate and stable across all three cohorts.</td><td>The health score is the primary trigger. Calls and sentiment are supporting evidence.</td></tr>
+        <tr><td>A fresh drop, or a sustained low?</td><td>A sustained low was about twice as precise as a new drop.</td><td>The trigger needs a continuous run of low months. A gap in the history breaks the run.</td></tr>
+        <tr><td>The composite score, or its parts?</td><td>The composite caught several times more churn than any single component.</td><td>Trigger on the composite. Show the components as the "why".</td></tr>
+        <tr><td>What about accounts never scored at all?</td><td>They were the highest-risk group in the data.</td><td>Give them their own activation play instead of skipping them.</td></tr>
+        <tr><td>Does the score work for enterprise accounts?</td><td>Little edge in dollars. Whether the renewal had come up on a recent call was the stronger signal.</td><td>A separate enterprise path that reads calls and relationship signals.</td></tr>
+        <tr><td>A downsell label and a review-velocity drop</td><td><span class="tag no">Invalidated</span> One had a base rate too high to be useful. The other pointed the wrong way.</td><td>Both dropped before they reached an alert.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="account-context" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Data engineering</p>
+    <h2>How I matched the right conversation to the right renewal</h2>
+    <p>Pulse scores a product. A customer might have several products, multiple Salesforce accounts and two renewals with different buyers. If I paired a declining product with the wrong contract, even a perfectly written alert would send the rep to the wrong person.</p>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>Reconcile products and contracts</h3>
+      <p>I grouped related Salesforce accounts by vendor, matched opportunity line items to subscriptions and kept each renewal’s date, amount and stage. I joined those records to six months of Pulse history, review activity and buyer-intent signals. The rep gets one alert with the affected products broken out in the thread.</p>
+    </div>
+    <div>
+      <h3>Distinguish a reply from an automated email</h3>
+      <p>A single email could appear in several reps’ synced mailboxes. I deduplicated Salesforce email records and filtered automated senders, out-of-office replies and calendar responses. The agent compares inbound and outbound activity and reads subject lines and excerpts from up to ten recent messages.</p>
+    </div>
+    <div>
+      <h3>Identify the people actually involved</h3>
+      <p>I matched Gong calls to the customer’s Salesforce accounts, checked who attended and compared them with opportunity contacts. That let me surface both the executive buyer and the people doing the work. A meeting already on the calendar changes the recommendation from booking a call to bringing a specific question to it.</p>
+    </div>
+    <div>
+      <h3>Check the team’s latest plan</h3>
+      <p>I combined commitments from Gong with recent customer emails and the account team’s Slack messages. If the buyer had already approved a review campaign, the next step could be to launch it. If an integration failed to return data, I kept that distinct from a customer who had gone quiet.</p>
+    </div>
+  </div>
+</section>
+
+<section id="alert" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">What the rep sees</p>
+    <h2>What the churn-risk agent actually sent</h2>
+    <p>In the first excerpt, zero active users explains the weak Pulse score. The incoming contact’s uncertainty about renewal explains why the rep should find an executive sponsor. In the second, the agent finds a call already on the calendar and tells the rep to use it. That was the level of account knowledge I wanted a CSM to recognize.</p>
+  </div>
+  <div class="split">
+    <ChurnAlertExample />
+    <div class="stack">
+      <h3>Why it looks like this</h3>
+      <ul class="dots">
+        <li><strong>Five header lines at most.</strong> An early pilot carried every call and email. Leadership called it too dense, so I kept the explanation and next actions in the main message.</li>
+        <li><strong>Why now.</strong> The agent weighs the product signal against what the buyer said, when they last replied, what the team has tried and how close the renewal is.</li>
+        <li><strong>Actions tied to evidence.</strong> The first recommendation addresses the weakest Pulse driver. A second or third needs its own reason, such as a buyer’s objection, an outstanding commitment or a gap in product adoption.</li>
+        <li><strong>Account detail at the bottom.</strong> The thread breaks the risk down by product and shows the contacts and open renewals. The owner can see which product triggered the alert even when the customer has several.</li>
+        <li><strong>Progress on each recommendation.</strong> A rep can check off one action at a time. The alert updates in place, so managers can distinguish a claim from completed work.</li>
+        <li><strong>It lands where the account is discussed.</strong> The account's own channel first, then the owner's DM if the channel rejects the post.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stack measure">
+    <h3>From an internal alert to a customer email</h3>
+    <p>The agent reads email history to understand what the customer has already agreed to. I built a separate workflow that drafts the follow-up email for the rep to review.</p>
+  </div>
+</section>
+
+<section id="feedback" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">From the first test to production</p>
+    <h2>How weekly reviews changed the agent</h2>
+    <p>The first CSM to test an alert caught errors in the renewal dates, review counts and contacts on their own account. I fixed the data sources and kept reviewing alerts with the people who knew those accounts best. Once the recommendations held up in testing, we had a harder question. Would a rep actually use one to move a renewal forward?</p>
+    <p>For the first four months after the August 7 launch, much of my work came out of our weekly reviews with Customer Success leadership. I compared what CSMs and account managers told us with what they did in Slack, shipped changes and checked the next round of responses. I still use those reviews to decide what to fix next.</p>
+  </div>
+  <ol class="timeline" aria-label="Project milestones from June through December 2026">
+    <li><span class="when">June</span><span class="what">Discovery</span><span class="how">13 interviews, roughly 200 calls and three cohorts of backtests</span></li>
+    <li><span class="when">July</span><span class="what">First test</span><span class="how">A CSM caught errors on a multi-product account</span></li>
+    <li><span class="when">August</span><span class="what">Pilot launch</span><span class="how">CS leaders helped me shorten the first alerts</span></li>
+    <li><span class="when">September</span><span class="what">Wider rollout</span><span class="how">All segments went live and I adapted the agent to a new score</span></li>
+    <li><span class="when">October</span><span class="what">Weekly runs</span><span class="how">I automated sends, failure checks and reports to six CS leaders</span></li>
+    <li><span class="when">November</span><span class="what">Reply analysis</span><span class="how">I counted thread replies and measured how often reps answered repeats</span></li>
+    <li><span class="when">December</span><span class="what">Follow-up</span><span class="how">I added a shorter question and a path to escalate unanswered alerts</span></li>
+  </ol>
+  <div class="stack measure">
+    <h3>When a missing response was already in Slack</h3>
+    <p>I’d added a text box so reps could leave context for managers. In our weekly operating council, the enterprise CS director pointed out that reps were already having that conversation in the thread. I removed the extra box and built a nightly check for replies. Managers could now see what the rep had done without asking them to enter it twice.</p>
+    <p>Even after counting those replies, I found that the response rate fell by two thirds from the first alert to the third. For an unchanged account that still had no response after 14 days, I replaced the repeated alert with a single question in the original thread. High-value accounts now reach a manager after seven days of silence.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Who</th><th>What they said</th><th>What changed</th></tr></thead>
+      <tbody>
+        <tr><td>Enterprise CSM, first test alert</td><td>Renewal dates and review counts were wrong for an account with several products, and the contacts were not the people who decide.</td><td>Renewals are read per opportunity from Salesforce, reviews from the reviews API, and contacts are split into executive buyer and day-to-day.</td></tr>
+        <tr><td>CS leadership, pilot</td><td>The first alerts were too dense to act on.</td><td>I led with the health score, kept only the evidence that explained it and limited the pilot to two recommendations.</td></tr>
+        <tr><td>CS leadership, pilot</td><td>Emoji reactions do not show what was done.</td><td>Structured answer buttons, each with a defined effect on future alerts.</td></tr>
+        <tr><td>CS leadership, launch</td><td>A thousand responses in a spreadsheet is unwieldy.</td><td>A manager dashboard: one status per account, one person on the hook, a view per manager.</td></tr>
+        <tr><td>Pilot group</td><td>One "claim" button would be clearer than several answers.</td><td>Claim was added first. The answers stayed, because they drive the re-send rules. I put that trade-off to the group instead of quietly picking one.</td></tr>
+        <tr><td>CS leadership</td><td>The recommended actions read as generic.</td><td>Next-best-action text tied to the score's weakest driver and the account's own evidence.</td></tr>
+        <tr><td>Enterprise CS director</td><td>The free-text "log context" box added noise.</td><td>Removed. Context goes in the thread, and thread replies are now read nightly and count as engagement.</td></tr>
+        <tr><td>Operating council</td><td>Repeat alerts are being ignored, and managers cannot see what is unanswered.</td><td>The follow-up question, manager escalation, and an activity feed for leadership's own reporting.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="notes">
+    <div><h3>CS leadership, two weeks after launch</h3><p>Reported that at-risk accounts were recovering faster than they were declining, for the first time on that renewal cycle.</p></div>
+    <div><h3>An account manager</h3><p>Used one alert to reach a new senior sponsor at an at-risk account and book a save meeting.</p></div>
+    <div><h3>GTM engineering lead, after the first end-to-end run</h3><p>"That's awesome that you got it all the way through and sent."</p></div>
+    <div><h3>Executive team</h3><p>I presented this as one of four projects. I was kept on as a part-time AI engineer with scope widened from Customer Success to the whole go-to-market org.</p></div>
+  </div>
+</section>
+
+<section id="loop" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Human in the loop</p>
+    <h2>Every alert ends in an answer, a follow-up or an escalation</h2>
+    <p>Customer Success leadership and I agreed on a 24-hour service-level agreement (SLA) for claiming an alert. Claim records who owns the follow-up. Four separate buttons let the rep mark the account Set to renew, In motion, Need help or Wrong read. Managers can also see a fifth state, No response.</p>
+    <p>A claim is decided by the database. The first click wins through an atomic insert in Postgres, so two people clicking a second apart cannot both own the alert. A reply in the Slack thread also counts as engagement and carries the rep’s explanation back to the team.</p>
+  </div>
+  <figure>
+    <div class="scroll" tabindex="0" role="region" aria-label="Scrollable workflow diagram">
+      <svg viewBox="0 0 1040 340" role="img" aria-label="What happens after an alert is posted. Claimed within 24 hours leads to one of four answers. Set to renew and wrong read are never re-sent. In motion and need help are checked again in 14 days. With no response, a high-value alert escalates to the manager after 7 days, a follow-up question is asked after 14 days if nothing changed, and a material change sends a new full alert. A click on the follow-up question counts as an answer.">
+        <rect class="dg-node" x="20" y="130" width="160" height="56" rx="6"/><text class="dg-label" x="32" y="154">Alert posted</text><text class="dg-sub" x="32" y="171">in the account's channel</text>
+
+        <rect class="dg-node" x="270" y="40" width="160" height="56" rx="6"/><text class="dg-label" x="282" y="64">Claimed</text><text class="dg-sub" x="282" y="81">first click wins</text>
+        <rect class="dg-node" x="520" y="40" width="170" height="56" rx="6"/><text class="dg-label" x="532" y="64">Answered</text><text class="dg-sub" x="532" y="81">one of four buttons</text>
+        <rect class="dg-node" x="790" y="10" width="230" height="50" rx="6"/><text class="dg-label" x="802" y="31">Never re-sent</text><text class="dg-sub" x="802" y="48">set to renew · wrong read</text>
+        <rect class="dg-node" x="790" y="72" width="230" height="50" rx="6"/><text class="dg-label" x="802" y="93">Checked again in 14 days</text><text class="dg-sub" x="802" y="110">in motion · need help</text>
+
+        <rect class="dg-node" x="270" y="220" width="160" height="56" rx="6"/><text class="dg-label" x="282" y="244">No response</text><text class="dg-sub" x="282" y="261">no claim, answer or reply</text>
+        <rect class="dg-node" x="520" y="150" width="210" height="50" rx="6"/><text class="dg-label" x="532" y="171">Manager escalation</text><text class="dg-sub" x="532" y="188">7 days · high-value account</text>
+        <rect class="dg-node-accent" x="520" y="212" width="210" height="50" rx="6"/><text class="dg-label" x="532" y="233">Follow-up question</text><text class="dg-sub" x="532" y="250">14 days · nothing new</text>
+        <rect class="dg-node" x="520" y="274" width="210" height="50" rx="6"/><text class="dg-label" x="532" y="295">New full alert</text><text class="dg-sub" x="532" y="312">material change</text>
+
+        <polyline class="dg-arrow" points="180,150 225,150 225,68 268,68" marker-end="url(#arr)"/><text class="dg-alabel" x="233" y="114">within 24 h</text>
+        <polyline class="dg-arrow" points="180,166 225,166 225,248 268,248" marker-end="url(#arr)"/>
+        <line class="dg-arrow" x1="430" y1="68" x2="518" y2="68" marker-end="url(#arr)"/>
+        <polyline class="dg-arrow" points="690,60 740,60 740,35 788,35" marker-end="url(#arr)"/>
+        <polyline class="dg-arrow" points="690,76 740,76 740,97 788,97" marker-end="url(#arr)"/>
+        <polyline class="dg-arrow" points="430,238 475,238 475,175 518,175" marker-end="url(#arr)"/>
+        <line class="dg-arrow" x1="430" y1="248" x2="518" y2="248" marker-end="url(#arr)"/>
+        <polyline class="dg-arrow" points="430,258 475,258 475,299 518,299" marker-end="url(#arr)"/>
+        <polyline class="dg-arrow-accent" points="730,237 765,237 765,134 605,134 605,99" marker-end="url(#arr-a)"/><text class="dg-alabel-accent" x="773" y="190">one click</text>
+      </svg>
+    </div>
+    <figcaption>No alert repeats blindly. The highlighted follow-up path replaced the full repeat alert in December.</figcaption>
+  </figure>
+  <div class="tbl">
+    <table class="nw1">
+      <thead><tr><th>Answer</th><th>What it means</th><th>What happens next</th></tr></thead>
+      <tbody>
+        <tr><td>✅ Set to renew</td><td>The renewal is secure.</td><td>Never sent again for this account.</td></tr>
+        <tr><td>🔄 In motion</td><td>The owner is working it.</td><td>Checked again after 14 days if the score is still low.</td></tr>
+        <tr><td>🆘 Need help</td><td>The owner needs a manager or the account manager.</td><td>Surfaces first on the manager's dashboard. Checked again after 14 days.</td></tr>
+        <tr><td>⚠️ Wrong read</td><td>The score is wrong for this account.</td><td>Never sent again. Kept as a label on the score's quality.</td></tr>
+        <tr><td>No response</td><td>No claim, answer or thread reply.</td><td>High-value alerts go to the manager after 7 days. After 14 days with nothing new, a one-line question replaces the repeat.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="measure small muted"><span>An unanswered alert is sent again in full, ahead of the 14 days, only when something material changes: a new at-risk product, a further score drop, the renewal entering its last 60 days, a jump in revenue at risk, or a cancellation mentioned on a call.</span></p>
+</section>
+
+<section id="manager-dashboard" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Customer Success leadership</p>
+    <h2>One view across hundreds of accounts</h2>
+    <p>Managers had to remember which accounts were slipping and ask CSMs for updates one at a time. An account could look healthy again in Pulse while the rep was still waiting for help reaching the buyer. That request might be buried in one of hundreds of Slack threads.</p>
+    <p>I built Pulse Watch so managers could filter by team or renewal month, see who had claimed an alert and spot overdue responses. Opening an account showed the risk by product and how Pulse had changed since the first alert, including checks at 14 and 30 days.</p>
+    <p>In one account review, the team had completed both recommendations. They’d launched a review campaign and followed up with the customer’s contacts. A manager could see exactly which actions were complete and jump straight into the original Slack thread to find out where the rep still needed help.</p>
+    <p>Using the dashboard helped leadership see a need that extended beyond churn alerts. <strong>G2 is now investing in a new product to give teams a centralized view of customer accounts.</strong></p>
+  </div>
+  <PulseWatchDemo client:visible />
+</section>
+
+<section id="rollout" class="stack measure">
+  <p class="eyebrow">Launch</p>
+  <h2>Rolled out in steps the team could absorb</h2>
+  <ul class="dots">
+    <li><strong>One account, one reviewer.</strong> A single test alert went to the CSM who owned the account. Their corrections drove the first round of fixes.</li>
+    <li><strong>A small pilot.</strong> One renewal month and a few accounts per segment, so one reviewer could read every alert while every code path carried real traffic.</li>
+    <li><strong>Waves by renewal month.</strong> Enterprise, Mid-Market, Commercial and Small Business all went live across several sends, nearest renewals first, so reps were not handed their whole book at once.</li>
+    <li><strong>A relaunch on a new health score.</strong> When the company moved to a new scoring model, I moved the agent onto it within two weeks of the decision. Flagged volume fell by more than half.</li>
+    <li><strong>From hand-run to scheduled.</strong> Monday runs I had been pressing by hand became a scheduled weekly run with a summary to six CS leaders after each one.</li>
+  </ul>
+</section>
+
+<section id="results" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Outcome</p>
+    <h2>Results, and how far the evidence goes</h2>
+  </div>
+  <div class="kpis three">
+    <div class="kpi"><span class="v">5×</span><span class="l">Flagged accounts moved up a risk band five times as often as they moved down</span></div>
+    <div class="kpi"><span class="v">+18%</span><span class="l">Improvement in health scores for accounts flagged as critical</span></div>
+    <div class="kpi"><span class="v">≈ $1M</span><span class="l">Projected annual churn reduction</span></div>
+  </div>
+  <div class="split">
+    <div class="stack">
+      <h3>How I measured it</h3>
+      <ul class="dots">
+        <li>Score movement counts only while the renewal is still open. Once an account renews or churns, it counts in the renewal result and nowhere else.</li>
+        <li>Comparisons stay inside the same alert wave and the same starting band.</li>
+        <li>Critical accounts where a rep engaged with the alert improved 82% of the time, against 51% where nobody did. The At Risk band showed no such gap, and I report that too.</li>
+        <li>There was no holdout group. These are observed outcomes for alerted accounts, and the churn figure is a projection.</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="bars">
+        <h3>Response rate by alert number</h3>
+        <p class="small muted">Indexed. First alert = 100.</p>
+        <div class="bar-row" tabindex="0" data-tip="First alert: index 100. The baseline."><span>First alert</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="bar-val">100</span></div>
+        <div class="bar-row" tabindex="0" data-tip="Second alert: index 67. One third fewer responses than the first."><span>Second alert</span><span class="bar-track"><span class="bar-fill" style="width:67%"></span></span><span class="bar-val">67</span></div>
+        <div class="bar-row" tabindex="0" data-tip="Third or later: index 33. Two thirds fewer responses than the first."><span>Third or later</span><span class="bar-track"><span class="bar-fill" style="width:33%"></span></span><span class="bar-val">33</span></div>
+      </div>
+      <figcaption>Response fell by two thirds between the first alert and the third. A repeat sent after silence was about ten times less likely to get a response than one sent after an earlier reply. This is the analysis that led to the follow-up question and manager escalation.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="architecture" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">System design</p>
+    <h2>Seven workflows around one feedback loop</h2>
+    <p>I built seven n8n workflows around a shared Postgres database. It stores claims, responses and send history so a rep’s answer in Slack changes what the next run sends. A Google Sheet feeds the Pulse Watch dashboard managers use to follow up.</p>
+  </div>
+  <figure>
+    <div class="scroll" tabindex="0" role="region" aria-label="Scrollable workflow diagram">
+      <svg viewBox="0 0 1040 590" role="img" aria-label="Architecture: data sources feed a weekly alert workflow that posts to Slack. Clicks in Slack go to a webhook receiver, which records answers in Postgres. The next run reads those answers before it sends anything.">
+        <defs>
+          <marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path class="dg-head" d="M0,0 L9,4.5 L0,9 z"/></marker>
+          <marker id="arr-a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path class="dg-head-accent" d="M0,0 L7,3.5 L0,7 z"/></marker>
+        </defs>
+
+        <rect class="dg-group" x="20" y="20" width="210" height="300" rx="8"/>
+        <text class="dg-title" x="32" y="42">Data sources</text>
+        <rect class="dg-node" x="32" y="54" width="186" height="44" rx="6"/><text class="dg-label" x="44" y="73">Health score + history</text><text class="dg-sub" x="44" y="88">Looker · Snowflake</text>
+        <rect class="dg-node" x="32" y="104" width="186" height="44" rx="6"/><text class="dg-label" x="44" y="123">Salesforce</text><text class="dg-sub" x="44" y="138">renewals · contacts · meetings</text>
+        <rect class="dg-node" x="32" y="154" width="186" height="44" rx="6"/><text class="dg-label" x="44" y="173">Gong + synced email</text><text class="dg-sub" x="44" y="188">commitments · replies</text>
+        <rect class="dg-node" x="32" y="204" width="186" height="44" rx="6"/><text class="dg-label" x="44" y="223">Slack account channels</text><text class="dg-sub" x="44" y="238">recent conversation</text>
+        <rect class="dg-node" x="32" y="254" width="186" height="44" rx="6"/><text class="dg-label" x="44" y="273">G2 product APIs</text><text class="dg-sub" x="44" y="288">reviews · buyer intent</text>
+
+        <rect class="dg-group" x="310" y="20" width="380" height="300" rx="8"/>
+        <text class="dg-title" x="322" y="42">Alert workflow · weekly</text>
+        <rect class="dg-node" x="322" y="54" width="356" height="40" rx="6"/><text class="dg-label" x="334" y="79">Scope</text><text class="dg-sub" x="410" y="79">who is at risk, and why now</text>
+        <rect class="dg-node" x="322" y="102" width="356" height="40" rx="6"/><text class="dg-label" x="334" y="127">Enrich</text><text class="dg-sub" x="410" y="127">CRM, product data, calls, email, Slack</text>
+        <rect class="dg-node-accent" x="322" y="150" width="356" height="40" rx="6"/><text class="dg-label" x="334" y="175">Gate</text><text class="dg-sub" x="410" y="175">full alert, follow-up question, or hold</text>
+        <rect class="dg-node" x="322" y="198" width="356" height="40" rx="6"/><text class="dg-label" x="334" y="223">Compose</text><text class="dg-sub" x="410" y="223">rules for small accounts, LLM for the rest</text>
+        <rect class="dg-node" x="322" y="246" width="356" height="40" rx="6"/><text class="dg-label" x="334" y="271">Deliver</text><text class="dg-sub" x="410" y="271">post, verify, fall back to a DM</text>
+
+        <rect class="dg-group" x="770" y="20" width="250" height="300" rx="8"/>
+        <text class="dg-title" x="782" y="42">Slack</text>
+        <rect class="dg-node" x="782" y="54" width="226" height="56" rx="6"/><text class="dg-label" x="794" y="78">Alert in the account's channel</text><text class="dg-sub" x="794" y="95">why now · drivers · next steps</text>
+        <rect class="dg-node" x="782" y="118" width="226" height="44" rx="6"/><text class="dg-label" x="794" y="145">Claim + four answer buttons</text>
+        <rect class="dg-node" x="782" y="170" width="226" height="44" rx="6"/><text class="dg-label" x="794" y="197">Thread: products, contacts</text>
+        <rect class="dg-node" x="782" y="254" width="226" height="44" rx="6"/><text class="dg-label" x="794" y="273">Manager DM</text><text class="dg-sub" x="794" y="288">unanswered, high-value alerts</text>
+
+        <rect class="dg-group" x="20" y="384" width="210" height="186" rx="8"/>
+        <text class="dg-title" x="32" y="406">Scheduled helpers</text>
+        <rect class="dg-node" x="32" y="418" width="186" height="30" rx="6"/><text class="dg-label" x="44" y="438">Thread sweep · nightly</text>
+        <rect class="dg-node" x="32" y="454" width="186" height="30" rx="6"/><text class="dg-label" x="44" y="474">Health tracker · daily</text>
+        <rect class="dg-node" x="32" y="490" width="186" height="30" rx="6"/><text class="dg-label" x="44" y="510">Escalation · weekdays</text>
+        <rect class="dg-node" x="32" y="526" width="186" height="30" rx="6"/><text class="dg-label" x="44" y="546">Failure alerts · on error</text>
+
+        <rect class="dg-group" x="310" y="384" width="380" height="186" rx="8"/>
+        <text class="dg-title" x="322" y="406">State</text>
+        <rect class="dg-node" x="322" y="418" width="170" height="56" rx="6"/><text class="dg-label" x="334" y="442">Send ledger</text><text class="dg-sub" x="334" y="459">Postgres</text>
+        <rect class="dg-node-accent" x="508" y="418" width="170" height="56" rx="6"/><text class="dg-label" x="520" y="442">Claims + answers</text><text class="dg-sub" x="520" y="459">Postgres</text>
+        <rect class="dg-node" x="322" y="486" width="170" height="56" rx="6"/><text class="dg-label" x="334" y="510">Run log</text><text class="dg-sub" x="334" y="527">Postgres</text>
+        <rect class="dg-node" x="508" y="486" width="170" height="56" rx="6"/><text class="dg-label" x="520" y="510">Alert log</text><text class="dg-sub" x="520" y="527">Google Sheet</text>
+
+        <rect class="dg-node-accent" x="770" y="384" width="250" height="76" rx="8"/><text class="dg-label" x="782" y="416">Receiver · always-on webhook</text><text class="dg-sub" x="782" y="434">records every click</text>
+        <rect class="dg-node" x="770" y="494" width="250" height="76" rx="8"/><text class="dg-label" x="782" y="526">Manager dashboard</text><text class="dg-sub" x="782" y="544">one status per account</text>
+
+        <line class="dg-arrow" x1="230" y1="170" x2="308" y2="170" marker-end="url(#arr)"/><text class="dg-alabel" x="270" y="162" text-anchor="middle">bulk reads</text>
+        <line class="dg-arrow" x1="690" y1="82" x2="768" y2="82" marker-end="url(#arr)"/><text class="dg-alabel" x="730" y="74" text-anchor="middle">posts</text>
+        <line class="dg-arrow" x1="560" y1="320" x2="560" y2="382" marker-end="url(#arr)"/><text class="dg-alabel" x="568" y="356">stamp after post</text>
+        <line class="dg-arrow" x1="950" y1="384" x2="950" y2="322" marker-end="url(#arr)"/><text class="dg-alabel" x="958" y="356">edits alert</text>
+        <line class="dg-arrow" x1="690" y1="532" x2="768" y2="532" marker-end="url(#arr)"/><text class="dg-alabel" x="730" y="524" text-anchor="middle">feeds</text>
+        <line class="dg-arrow" x1="230" y1="477" x2="308" y2="477" marker-end="url(#arr)"/><text class="dg-alabel" x="270" y="469" text-anchor="middle">read + update</text>
+
+        <line class="dg-arrow-accent" x1="850" y1="320" x2="850" y2="381" marker-end="url(#arr-a)"/><text class="dg-alabel-accent" x="842" y="356" text-anchor="end">clicks</text>
+        <line class="dg-arrow-accent" x1="770" y1="446" x2="693" y2="446" marker-end="url(#arr-a)"/><text class="dg-alabel-accent" x="731" y="438" text-anchor="middle">answers</text>
+        <line class="dg-arrow-accent" x1="430" y1="384" x2="430" y2="323" marker-end="url(#arr-a)"/><text class="dg-alabel-accent" x="422" y="356" text-anchor="end">ledger + answers</text>
+      </svg>
+    </div>
+    <figcaption>The highlighted path is the feedback loop. A click in Slack reaches the receiver, lands in Postgres, and is read by the gate on the next run before anything is sent.</figcaption>
+  </figure>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Workflow</th><th>Runs</th><th>Job</th></tr></thead>
+      <tbody>
+        <tr><td>Alert</td><td>Weekly</td><td>Finds at-risk accounts, decides what each one gets, composes and posts. 75 nodes.</td></tr>
+        <tr><td>Account enrichment</td><td>Once per account</td><td>Matches Gong calls, synced emails and Slack conversations to the renewal. Supplies the evidence for both rule-based and LLM recommendations.</td></tr>
+        <tr><td>Receiver</td><td>On every click</td><td>Records claims, responses and completed actions, then updates the original Slack message so the team can see what changed.</td></tr>
+        <tr><td>Thread sweep</td><td>Nightly</td><td>Reads replies in alert threads so a written reply counts as engagement.</td></tr>
+        <tr><td>Health tracker</td><td>Daily</td><td>Tracks each alerted account's score and renewal outcome after the alert.</td></tr>
+        <tr><td>Escalation</td><td>Weekdays</td><td>Sends each manager one DM listing their team's unanswered, high-value alerts.</td></tr>
+        <tr><td>Failure alerts</td><td>On error, plus a Monday check</td><td>Reports a crashed run and a run that never started.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="pipeline" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Node by node</p>
+    <h2>The weekly alert run in eight stages</h2>
+    <p>Each stage below is a group of n8n nodes. Node names are simplified. The order is the order the run takes.</p>
+  </div>
+  <ol class="pipeline">
+    <li><h3>Trigger</h3><p>A weekly schedule or a manual press. The first step writes a "run started" row, so a run that later finds nothing is still visible.</p><div class="chips"><span class="chip">Schedule: weekly</span><span class="chip">Manual run</span><span class="chip">Log: run started</span></div></li>
+    <li><h3>Scope</h3><p>Pulls every active product with a low health score and decides which rule fires: renewal inside the window, or a sustained run of low months.</p><div class="chips"><span class="chip">Looker: current scores</span><span class="chip">Classify + prefilter</span><span class="chip">Looker: 6-month history</span><span class="chip">Roll up at-risk accounts</span></div></li>
+    <li><h3>Enrich</h3><p>Bulk Salesforce queries for renewals, line items, contacts, roles, meetings and owners, chunked so large account lists fit the API. Adds review and buyer-intent signals.</p><div class="chips"><span class="chip">SF: renewal opps</span><span class="chip">SF: line items</span><span class="chip">SF: contacts + roles</span><span class="chip">SF: meetings</span><span class="chip">API: reviews 90d</span><span class="chip">API: buyer intent</span></div></li>
+    <li><h3>Group</h3><p>Builds one context bundle per account and rolls products up to the vendor. A customer with three weak products gets one alert.</p><div class="chips"><span class="chip">Assemble context bundle</span><span class="chip">Group by vendor</span></div></li>
+    <li><h3>Gate</h3><p>Reads the send ledger and the reps' own answers, applies cooldowns, and takes an atomic claim on each vendor. Each account leaves as a full alert, a follow-up question, or a hold.</p><div class="chips"><span class="chip">PG: read send ledger</span><span class="chip">PG: read answers</span><span class="chip">Gate: suppress repeats</span><span class="chip">PG: claim vendor slot</span><span class="chip">IF: follow-up?</span></div></li>
+    <li><h3>Compose</h3><p>Both paths use email, Gong and Slack history. Rules select one action for small businesses. For larger accounts, an LLM explains the risk and recommends up to three actions.</p><div class="chips"><span class="chip">Match conversations</span><span class="chip">Route by segment</span><span class="chip">Rule-based action</span><span class="chip">LLM draft</span><span class="chip">Merge segments</span></div></li>
+    <li><h3>Deliver</h3><p>Posts Block Kit to the account's channel with the product breakdown as a thread. Reads Slack's response body, because a rejected post still returns HTTP 200, and falls back to the owner's DM.</p><div class="chips"><span class="chip">Build Block Kit</span><span class="chip">Slack: join channel</span><span class="chip">Slack: post alert</span><span class="chip">Detect failed posts</span><span class="chip">Slack: fallback DM</span><span class="chip">Slack: product thread</span></div></li>
+    <li><h3>Record</h3><p>Stamps the ledger only after a confirmed post, writes the row the dashboard reads, logs run health, and sends CS leaders a plain-language summary of the run.</p><div class="chips"><span class="chip">PG: mark sent</span><span class="chip">Sheet: alert row</span><span class="chip">Log: run result</span><span class="chip">Slack: leader summary</span></div></li>
+  </ol>
+  <div class="stack measure">
+    <h3>Three things the platform taught me</h3>
+    <ul class="dots">
+      <li>n8n runs fan-out branches one after another. Two branches wired into one input ran the alert builder twice and silently dropped alerts. Both lanes now meet at a merge node first.</li>
+      <li>A node that receives zero items is skipped with no error. A run that found nothing looked identical to a run that broke, until every run wrote a baseline log row before doing anything else.</li>
+      <li>One Salesforce query carrying about 700 account IDs overflowed the request size limit. Every lookup is now chunked, still as bulk queries and never one call per account.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="llm" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Context engineering</p>
+    <h2>How I grounded each recommendation in account data</h2>
+  </div>
+  <div class="notes">
+    <div><h3>Decide eligibility in code</h3><p>I used Pulse history, renewal timing and the rep’s last response to decide whether to send an alert. For small businesses, rules also select one action based on the weakest product signal.</p></div>
+    <div><h3>Separate retrieval from the prompt</h3><p>I searched up to six months of synced call history, then passed the model up to five recent Gong summaries alongside email excerpts, Slack messages, CRM fields and product metrics. Selecting the evidence kept the prompt budget near 7,000 tokens per account.</p></div>
+    <div><h3>Make each action traceable</h3><p>I required the model to tag each recommendation with its source. The first action addresses the weakest product signal. An extra action needs separate evidence, such as a commitment on a call. I kept the tags in the log so I could audit a suggestion without cluttering Slack.</p></div>
+    <div><h3>Handle missing evidence</h3><p>An early alert said no call was booked on a day the account had one. Reps only sync some of their meetings. I changed the prompt to use a confirmed meeting when available and avoid claiming the calendar was empty. I added a regression test for that case.</p></div>
+    <div><h3>Check the order of events</h3><p>A customer might raise an objection on a call and resolve it by email the next day. I gave the model dated evidence from both channels so it could recommend following through on the agreement instead of reopening the issue.</p></div>
+    <div><h3>Test the deployed code</h3><p>About 40 test suites with 1,300+ assertions load JavaScript directly from the n8n workflow exports. That lets me test the same code that runs in production against cases like duplicate records, missing fields and repeated alerts.</p></div>
+  </div>
+</section>
+
+<section id="reliability" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Production engineering</p>
+    <h2>Most bugs here were silent, so every one got a guard</h2>
+    <p>An alert that posts twice, or never posts, costs trust that a good alert does not win back. Most of the engineering time went here.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>What can go wrong</th><th>Guard</th></tr></thead>
+      <tbody>
+        <tr><td>Two runs overlap and post the same alert twice</td><td>An atomic claim per vendor in Postgres. The run that loses the claim drops that vendor.</td></tr>
+        <tr><td>Checking a second action erases the first checkmark</td><td>The receiver reads the latest Slack message before applying the change. It preserves earlier completions even when the click came from an older copy of the alert.</td></tr>
+        <tr><td>The same account is alerted every week</td><td>A send ledger plus the rep's own answer, read before every send. The ledger is stamped only after a confirmed post, so a failed send never mutes a real alert.</td></tr>
+        <tr><td>Slack returns HTTP 200 for a post it rejected</td><td>The run reads the response body, retries to the owner's DM, then to a last-resort destination, and reports the count.</td></tr>
+        <tr><td>A step returns nothing and the run still says "success"</td><td>A baseline log row on every run, upgraded to delivered, partial or failed, with named issue codes that set run health.</td></tr>
+        <tr><td>A run crashes, or never starts</td><td>An error workflow, plus a Monday check that the scheduled run left a log row.</td></tr>
+        <tr><td>Leaders cannot tell whether a run worked</td><td>A summary DM after every run: what went out, what was held and why, and any problem in plain words.</td></tr>
+        <tr><td>Testing against production</td><td>Practice mode with its own key namespace, sheet and destination. Test copies of each workflow. A deploy check that blocks a push unless every changed node ran in a test with the exact code being pushed.</td></tr>
+        <tr><td>Logging breaks delivery</td><td>Logging and audit writes fail open. A logging error never stops an alert.</td></tr>
+        <tr><td>An account has no named owner</td><td>Owner fields were empty or pooled on a large share of accounts. Fallbacks resolve an owner through Slack and call attendees so every alert reaches a person.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="lessons" class="stack-lg">
+  <div class="stack measure">
+    <p class="eyebrow">Takeaways</p>
+    <h2>What I would tell the next team</h2>
+  </div>
+  <div class="notes">
+    <div><h3>A CSM has to recognize their account</h3><p>The score already existed. The useful part was connecting it to a specific conversation and giving the rep a way to correct our read. That correction mattered to the manager and to whatever the agent sent next.</p></div>
+    <div><h3>Ask for one click</h3><p>Free-text boxes and emoji went unused. Buttons with defined consequences gave leadership data and gave reps a reason to answer.</p></div>
+    <div><h3>Treat silence as a signal</h3><p>Repeating an ignored alert trains people to ignore it. Changing the ask and bringing in a manager works better than sending it again.</p></div>
+    <div><h3>Make failure loud</h3><p>A skipped node, a 200 that was a rejection, a filter that dropped rows. Each of those now has a counter, an issue code or a test.</p></div>
+  </div>
+  <div class="stack measure">
+    <h3>What I’m still refining</h3>
+    <p>In each review, I look at where a CSM disagreed with the alert, which recommendations they acted on and which accounts still need help. Those conversations guide the next changes to the agent and dashboard.</p>
+    <h3>What I would test next</h3>
+    <ul class="dots">
+      <li>Hold out a group of at-risk accounts so impact can be measured as a cause, with leadership's agreement on who waits.</li>
+      <li>Feed "Wrong read" answers back to the team that owns the health score as labeled examples.</li>
+      <li>Write answers back to the CRM so the renewal record carries the rep's verdict.</li>
+    </ul>
+    <h3>Where the pattern went</h3>
+    <p>I reused the same architecture for a second agent: the first retention signal for G2's Buyer Intent product line, which covers 200+ accounts and $7M+ in renewal contract value each cycle.</p>
+    <h3>Stack</h3>
+    <ul class="chips">
+      <li class="chip lg">n8n</li><li class="chip lg">JavaScript code nodes</li><li class="chip lg">Python build + deploy tooling</li><li class="chip lg">SQL on Snowflake</li><li class="chip lg">Looker API</li><li class="chip lg">Salesforce SOQL</li><li class="chip lg">Gong</li><li class="chip lg">Slack Block Kit + interactivity</li><li class="chip lg">Postgres</li><li class="chip lg">Google Sheets + Apps Script</li><li class="chip lg">LLM via model registry</li><li class="chip lg">Node test harnesses in CI</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="end">
+  <p>Customer names, internal identifiers and financial detail are left out or generalized. The alert excerpts reproduce the exported titles and recommendations. Brackets mark identifying details removed from the text. Quotes are shared without names.</p>
+  <p>Daniil Guchua · 2026</p>
+  <p><a href={`${import.meta.env.BASE_URL}#work`}>&larr; Back to selected work</a></p>
+</footer>
+
+</div>
+</BaseLayout>
+
+<style>
+
+.frame {
+  --bg: var(--color-bg-primary);
+  --surface: var(--color-bg-card);
+  --surface-2: var(--color-bg-surface);
+  --fg: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --line: var(--color-border);
+  --line-strong: var(--color-border-hover);
+  --accent: var(--color-accent-bright);
+  --accent-soft: var(--color-accent-glow);
+  --series: var(--color-ir-3);
+  --crit: #ff8080;
+  --warn: #e8bc58;
+  --good: #5edb97;
+  color: var(--color-text-secondary);
+}
+.frame section { scroll-margin-top: 90px; }
+.frame {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-block: 2rem 5rem;
+  padding-left: clamp(1.25rem, 3vw, 2.5rem);
+  padding-right: clamp(1.25rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4.5rem;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote, table { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.015em; }
+
+h2 { font-size: clamp(1.55rem, 3vw, 2rem); line-height: 1.15; font-weight: 700; }
+h3 { font: 600 1.05rem/1.3 var(--font-body); }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+strong, b { font-weight: 600; }
+.measure > * { max-width: 68ch; }
+/* Single-column grids use minmax(0, 1fr) so a wide table or diagram scrolls inside its own box instead of widening the page. */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; }
+.stack-lg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; min-width: 0; }
+.eyebrow { font: 500 0.78rem/1.2 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: 0.88rem; }
+.mono { font-family: var(--font-mono); }
+
+/* Header */
+
+.byline { font: 500 0.95rem/1.3 var(--font-body); }
+.meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem 2rem; border-top: 1px solid var(--line-strong); padding-top: 1.25rem; }
+.meta dt { font: 500 0.72rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+.meta dd { font-size: 0.93rem; line-height: 1.45; }
+@media (max-width: 860px) { .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .meta { grid-template-columns: 1fr; } }
+
+/* Figures as numbers */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kpi { background: var(--surface); padding: 1.15rem 1.25rem 1.25rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.kpi .v { font: 600 2.15rem/1.1 var(--font-body); letter-spacing: -0.015em; }
+.kpi .l { color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
+@media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis.three { grid-template-columns: 1fr; } }
+
+/* In-page nav */
+.toc { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; }
+.toc a { font: 500 0.8rem/1 var(--font-mono); color: var(--fg); text-decoration: none; padding: 0.5rem 0.65rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
+.toc a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Lists and quotes */
+.dots { display: grid; gap: 0.7rem; }
+.dots > li { padding-left: 1.2rem; position: relative; }
+.dots > li::before { content: ""; position: absolute; left: 0; top: 0.68em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+blockquote { border-left: 2px solid var(--line-strong); padding: 0.2rem 0 0.2rem 1.1rem; display: grid; gap: 0.4rem; }
+blockquote p { font: 500 1.3rem/1.35 var(--font-display); letter-spacing: -0.01em; }
+blockquote footer { color: var(--muted); font-size: 0.88rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { font: 400 0.74rem/1.3 var(--font-mono); padding: 0.2rem 0.45rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); overflow-wrap: anywhere; }
+.chip.lg { font-size: 0.82rem; padding: 0.35rem 0.6rem; background: var(--surface); border-color: var(--line-strong); }
+
+/* Timeline */
+.timeline { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 2px solid var(--fg); }
+.timeline li { padding: 0.85rem 0.75rem 0 0; display: grid; gap: 0.25rem; align-content: start; position: relative; }
+.timeline li::before { content: ""; position: absolute; top: -6px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); }
+.timeline .when { font: 500 0.74rem/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.timeline .what { font-weight: 600; font-size: 0.93rem; line-height: 1.3; }
+.timeline .how { color: var(--muted); font-size: 0.83rem; line-height: 1.4; }
+@media (max-width: 900px) {
+  .timeline { grid-template-columns: 1fr; border-top: 0; border-left: 2px solid var(--fg); gap: 1.1rem; }
+  .timeline li { padding: 0 0 0 1.1rem; }
+  .timeline li::before { top: 0.3rem; left: -6px; }
+}
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 660px; font-size: 0.92rem; line-height: 1.5; }
+th { text-align: left; font: 500 0.72rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.8rem 1rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; }
+.tag { display: inline-block; font: 500 0.72rem/1 var(--font-mono); padding: 0.3rem 0.45rem; border-radius: 4px; border: 1px solid var(--line-strong); white-space: nowrap; }
+.tag.no { border-color: var(--crit); }
+.nw1 td:first-child { white-space: nowrap; }
+
+/* Diagrams */
+figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; min-width: 0; }
+figcaption { color: var(--muted); font-size: 0.88rem; max-width: 80ch; }
+.account-map {
+  padding: clamp(.85rem, 2vw, 1.35rem);
+  gap: 1.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, rgb(56 189 248 / 7%), transparent 60%), var(--surface);
+  font-size: .85rem;
+  line-height: 1.45;
+}
+.account-map figcaption { font: 500 .79rem/1.45 var(--font-mono); color: var(--accent); }
+.account-map dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.account-map dl div, .account-step {
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+  padding: .75rem .85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .55rem;
+  background: var(--bg);
+}
+.account-map dt { color: var(--fg); font-weight: 600; }
+.account-step { position: relative; text-align: center; text-wrap: balance; }
+.account-step::before {
+  content: '';
+  position: absolute;
+  height: 1.2rem;
+  bottom: 100%;
+  left: 50%;
+  border-left: 1px solid var(--series);
+}
+.account-step strong { color: var(--series); }
+.account-step:last-child { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+.account-step:last-child strong { color: var(--accent); }
+@media (max-width: 370px) {
+  .account-map dl { grid-template-columns: 1fr; }
+}
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0.75rem; }
+.scroll svg { display: block; width: 100%; min-width: 780px; height: auto; color: var(--fg); font-family: var(--font-body); }
+.dg-group { fill: var(--surface-2); stroke: var(--line); }
+.dg-node { fill: var(--surface); stroke: var(--line-strong); }
+.dg-node-accent { fill: var(--accent-soft); stroke: var(--accent); }
+.dg-title { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; fill: var(--muted); }
+.dg-label { font: 600 12.5px var(--font-body); fill: var(--fg); }
+.dg-sub { font: 400 11px var(--font-body); fill: var(--muted); }
+.dg-arrow { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.dg-arrow-accent { stroke: var(--accent); stroke-width: 2; fill: none; }
+.dg-alabel { font: 500 11px var(--font-body); fill: var(--muted); }
+.dg-alabel-accent { font: 600 11px var(--font-body); fill: var(--accent); }
+.dg-head { fill: var(--fg); }
+.dg-head-accent { fill: var(--accent); }
+
+/* Pipeline node map */
+.pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; counter-reset: stage; }
+.pipeline > li { counter-increment: stage; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1rem 1.1rem; display: grid; gap: 0.55rem; align-content: start; min-width: 0; }
+.pipeline h3 { display: flex; align-items: baseline; gap: 0.55rem; }
+.pipeline h3::before { content: counter(stage, decimal-leading-zero); font: 500 0.78rem/1 var(--font-mono); color: var(--accent); }
+.pipeline p { font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+@media (max-width: 1000px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .pipeline { grid-template-columns: 1fr; } }
+
+/* Two-column decision notes */
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; }
+.notes > div { border-top: 1px solid var(--line-strong); padding: 1rem 0 1.4rem; display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
+.notes p { font-size: 0.95rem; color: var(--muted); }
+@media (max-width: 760px) { .notes { grid-template-columns: 1fr; } }
+
+/* Side-by-side figures and notes */
+.split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem 2.5rem; align-items: start; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+/* Bar figure */
+.bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 1.1rem 1.25rem 1.25rem; }
+.bars h3 { font-size: 0.95rem; }
+.bar-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 2.5rem; gap: 0.75rem; align-items: center; font-size: 0.88rem; position: relative; }
+.bar-row .bar-track { border-left: 1px solid var(--line-strong); height: 22px; display: flex; align-items: center; }
+.bar-row .bar-fill { height: 14px; background: var(--series); border-radius: 0 4px 4px 0; }
+.bar-row .bar-val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.bar-row[data-tip]:hover::after, .bar-row[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; left: 8.25rem; bottom: calc(100% + 2px); z-index: 2;
+  background: var(--fg); color: var(--bg); font-size: 0.78rem; line-height: 1.35; padding: 0.35rem 0.55rem; border-radius: 5px; max-width: 16rem;
+}
+
+footer.end { border-top: 1px solid var(--line-strong); padding-top: 1.25rem; color: var(--muted); font-size: 0.86rem; display: grid; gap: 0.4rem; }
+</style>

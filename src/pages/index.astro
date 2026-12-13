@@ -9,18 +9,23 @@ import Experience from '../components/Experience.astro';
 import Contact from '../components/Contact.astro';
 ---
 
-<BaseLayout title="Daniil Guchua — CS Student & Builder">
+<BaseLayout
+  title="Daniil Guchua — Applied AI & Software Engineering"
+  description="Daniil Guchua builds production AI agents at G2 and Axiom Engine, an AI tutor for algorithms. Northwestern CS, June 2027. Open to internships and full-time engineering roles."
+>
   <Hero />
   <div class="section-divider" aria-hidden="true"></div>
+  <Experience highlights />
+  <div class="section-divider" aria-hidden="true"></div>
   <Work />
+  <div class="section-divider" aria-hidden="true"></div>
+  <Experience />
   <div class="section-divider" aria-hidden="true"></div>
   <Education />
   <div class="section-divider" aria-hidden="true"></div>
   <Skills />
   <div class="section-divider" aria-hidden="true"></div>
   <About />
-  <div class="section-divider" aria-hidden="true"></div>
-  <Experience />
   <div class="section-divider" aria-hidden="true"></div>
   <Contact />
 </BaseLayout>

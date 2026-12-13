@@ -1,0 +1,37 @@
+---
+import { caseStudies, type CaseStudy } from '../data/caseStudies';
+import StudyStats from './StudyStats.astro';
+interface Props { study: CaseStudy; headline?: string }
+const { study, headline = study.title } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<header class="study-header">
+  <div class="container">
+    <nav class="study-switcher" aria-label="Case studies">
+      <a href={`${base}projects/`}>All case studies</a>
+      <span aria-hidden="true">/</span>
+      {caseStudies.map(item => <a href={`${base}projects/${item.slug}/`} aria-current={item.slug === study.slug ? 'page' : undefined}>{item.shortName}</a>)}
+    </nav>
+    <p class="study-context">{study.context}</p>
+    <h1>{headline}</h1>
+    <p class="study-intro"><slot /></p>
+    <StudyStats study={study} />
+  </div>
+</header>
+
+<style>
+  .study-header {
+    padding: 7.25rem 0 clamp(2rem, 5vw, 4rem);
+    background: radial-gradient(ellipse at 18% 0%, rgb(61 40 96 / .26), transparent 58%),
+      radial-gradient(ellipse at 90% 60%, rgb(14 74 106 / .18), transparent 60%);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .study-header .container { max-width: 1080px; }
+  .study-switcher { display: flex; align-items: center; gap: 1rem; margin-bottom: clamp(2rem, 5vw, 4rem); font: .8rem var(--font-mono); }
+  .study-switcher span { color: var(--color-text-tertiary); }
+  .study-switcher [aria-current="page"] { color: var(--color-ir-3); }
+  .study-context { color: var(--color-ir-2); font: .82rem var(--font-mono); margin-bottom: 1rem; }
+  h1 { max-width: 20ch; font-size: clamp(2.3rem, 5vw, 4.6rem); letter-spacing: -.045em; line-height: 1.04; }
+  .study-intro { max-width: 70ch; font-size: var(--text-lg); line-height: 1.65; margin: 1.25rem 0 2rem; }
+</style>

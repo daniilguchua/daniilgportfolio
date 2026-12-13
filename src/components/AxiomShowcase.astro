@@ -1,0 +1,254 @@
+<div class="showcase">
+<!-- Terminal — full-width hero -->
+<div class="work__axiom-terminal-wrap">
+  <div class="work__screen axiom-terminal">
+    <div class="work__screen-bar">
+      <span class="work__dot work__dot--red"></span>
+      <span class="work__dot work__dot--yellow"></span>
+      <span class="work__dot work__dot--green"></span>
+      <span class="work__screen-url">axiom-engine &mdash; python app.py</span>
+      <span class="work__terminal-status">EXAMPLE RUN</span>
+    </div>
+    <div class="work__screen-body">
+      <div class="work__terminal" id="axiom-terminal">
+        <p class="work__terminal-line"><span class="t-prompt">$</span> <span class="t-cmd">axiom</span> generate <span class="t-string">"dijkstra's shortest path"</span> <span class="t-flag">--persona</span> explorer</p>
+        <p class="work__terminal-line t-dim"><span class="t-ts">[00:00.012]</span> <span class="t-kw">VALIDATE</span> input sanitized &mdash; 11 injection patterns screened <span class="t-pass">&#x2713;</span></p>
+        <p class="work__terminal-line t-dim"><span class="t-ts">[00:00.034]</span> <span class="t-kw">CACHE</span> SHA-256 miss &rarr; cosine search (&ge;0.80) &rarr; miss</p>
+        <p class="work__terminal-line"><span class="t-ts">[00:00.041]</span> <span class="t-kw t-kw--purple">PERSONA</span> Explorer loaded <span class="t-dim">(temp=0.55, nodes~6, analogies=ON)</span></p>
+        <p class="work__terminal-line t-stream"><span class="t-ts">[00:00.089]</span> <span class="t-kw t-kw--purple">STREAM</span> Gemini 2.5 Pro &rarr; 847 tokens <span class="t-dim">(1.2s, $0.003)</span></p>
+        <p class="work__terminal-line"><span class="t-ts">[00:01.301]</span> <span class="t-kw">REPAIR</span> Tier 1: 23 regex &rarr; <span class="t-pass">PASS</span> <span class="t-dim">(5ms, $0)</span></p>
+        <p class="work__terminal-line"><span class="t-ts">[00:01.306]</span> <span class="t-kw">RENDER</span> Mermaid compile &rarr; 6 nodes, 7 edges <span class="t-pass">&#x2713;</span></p>
+        <p class="work__terminal-line t-success"><span class="t-ts">[00:01.340]</span> <span class="t-kw t-kw--green">DONE</span> Pipeline complete &mdash; cached for 24h <span class="t-pass">&#x2713; &#x2713;</span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Features — 3x2 grid -->
+<div class="work__axiom-features">
+  <div class="work__features-grid">
+    <div class="work__feature-card">
+      <span class="work__feature-title">Self-Healing Mermaid Compiler</span>
+      <p class="work__feature-desc">Hand-written syntax repair compiler. 4-tier escalation: 23 ordered regex transforms (5ms, $0) &rarr; 13-phase JS sanitizer with string literal masking from compiler design (10ms, $0) &rarr; LLM-assisted repair. ~95% auto-repair, ~85% at zero cost. Cuts repair spend 83% vs naive retry.</p>
+    </div>
+    <div class="work__feature-card">
+      <span class="work__feature-title">Production RAG Pipeline</span>
+      <p class="work__feature-desc">PyMuPDF extraction &rarr; LangChain RecursiveCharacterTextSplitter (1K chars, 100 overlap) &rarr; 768-dim Gemini embeddings &rarr; FAISS IndexFlatL2 vector search &rarr; top-6 retrieval with word-level deduplication (&gt;60% overlap filtering). 41 phrase-based intent triggers route across 4 response modes.</p>
+    </div>
+    <div class="work__feature-card">
+      <span class="work__feature-title">Semantic Caching System</span>
+      <p class="work__feature-desc">Two-tier cost optimization eliminating redundant Gemini API calls. SHA-256 exact hash match &rarr; embedding-based cosine similarity &ge;0.80. Broken simulation tracker with retry budget (max 3), 24h cooldown, permanent-broken status. Only verified-complete simulations cached.</p>
+    </div>
+    <div class="work__feature-card">
+      <span class="work__feature-title">AI Persona Engine (Strategy Pattern)</span>
+      <p class="work__feature-desc">Three personas from cognitive science research &mdash; Explorer (~6 nodes, temp 0.55), Engineer (9&ndash;12 nodes, 0.40), Architect (12&ndash;18 with subgraphs, 0.30). Single parameter swaps prompt, temperature, complexity, and pedagogy. 196-line Mermaid Syntax Firewall constrains output.</p>
+    </div>
+    <div class="work__feature-card">
+      <span class="work__feature-title">Security &amp; Concurrency</span>
+      <p class="work__feature-desc">11 compiled regex prompt injection detectors. Per-IP+session token bucket rate limiting. Thread-safe sessions with RLock, 60-min TTL, LRU eviction at 1,000 sessions, background daemon cleanup. Path traversal prevention. Input length enforcement (10K char max).</p>
+    </div>
+    <div class="work__feature-card">
+      <span class="work__feature-title">MLOps &amp; Training Data Pipeline</span>
+      <p class="work__feature-desc">Ghost testing captures every repair across 5 sanitization pipeline combinations. 10-table SQLite schema (WAL mode, auto-migration) storing supervised learning triples: (broken_input, tier, repaired_output). Building toward fine-tuning a LLaMA-based repair model.</p>
+    </div>
+  </div>
+</div>
+
+<!-- What's Next -->
+<div class="work__axiom-roadmap">
+  <span class="work__roadmap-label">What's Next</span>
+  <div class="work__roadmap-items">
+    <div class="work__roadmap-item">
+      <span class="work__roadmap-title">ML-Powered Repair Model</span>
+      <p class="work__roadmap-desc">Fine-tune LLaMA on the repair corpus already being collected. Target: replace hand-written regex with a learned repair function &mdash; faster, more generalizable.</p>
+    </div>
+    <div class="work__roadmap-item">
+      <span class="work__roadmap-title">WebSocket Streaming</span>
+      <p class="work__roadmap-desc">Replace HTTP streaming with true bidirectional WebSocket connections for real-time collaborative sessions and lower continuation latency.</p>
+    </div>
+    <div class="work__roadmap-item">
+      <span class="work__roadmap-title">Adaptive Learning Engine</span>
+      <p class="work__roadmap-desc">Use collected feedback data + session analytics to automatically suggest persona and complexity &mdash; personalized difficulty progression per student.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<style>
+  .showcase { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 1.5rem 0; }
+  /* Terminal */
+  .work__axiom-terminal-wrap {
+    width: 100%;
+  }
+
+  .work__screen {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .axiom-terminal {
+    border-color: rgba(14, 165, 233, 0.15);
+    box-shadow: 0 0 40px rgba(14, 165, 233, 0.06), 0 20px 60px rgba(0, 0, 0, 0.4);
+  }
+
+  .work__screen-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #0d1117, #161b22);
+    border-bottom: 1px solid rgba(14, 165, 233, 0.10);
+  }
+
+  .work__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .work__dot--red { background: #ff5f57; }
+  .work__dot--yellow { background: #febc2e; }
+  .work__dot--green { background: #28c840; }
+
+  .work__screen-url {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--color-text-secondary);
+    margin-left: 8px;
+  }
+
+  .work__terminal-status {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: var(--color-green);
+    letter-spacing: 0.08em;
+
+  }
+
+  .work__screen-body {
+    padding: 1.25rem;
+  }
+
+  .work__terminal {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .work__terminal-line {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* Syntax-highlighted terminal tokens */
+  .t-prompt { color: var(--color-text-tertiary); margin-right: 0.3rem; }
+  .t-cmd { color: var(--color-accent-bright); font-weight: 600; }
+  .t-string { color: var(--color-cat-backend); }
+  .t-flag { color: var(--color-cat-ai); }
+  .t-kw { color: var(--color-accent); font-weight: 600; letter-spacing: 0.05em; }
+  .t-kw--purple { color: var(--color-cat-ai); }
+  .t-kw--green { color: var(--color-green); }
+  .t-ts { color: var(--color-text-secondary); font-size: 0.65rem; }
+  .t-dim { color: var(--color-text-secondary); }
+  .t-stream { color: var(--color-cat-ai); }
+  .t-success { color: var(--color-green); }
+  .t-pass { color: var(--color-green); }
+
+  /* Feature Cards — 2x2 grid */
+  .work__axiom-features {
+    width: 100%;
+  }
+
+  .work__features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  .work__feature-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.5rem;
+    transition: border-color 0.2s ease;
+  }
+
+  .work__feature-card:hover {
+    border-color: var(--color-border-hover);
+  }
+
+  .work__feature-title {
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .work__feature-desc {
+    font-size: var(--text-sm);
+    color: var(--color-text-tertiary);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* What's Next Roadmap */
+  .work__axiom-roadmap {
+    width: 100%;
+  }
+
+  .work__roadmap-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+
+  .work__roadmap-items {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+
+  .work__roadmap-item {
+    background: rgba(14, 165, 233, 0.03);
+    border: 1px solid rgba(14, 165, 233, 0.10);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+  }
+
+  .work__roadmap-title {
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .work__roadmap-desc {
+    font-size: var(--text-xs);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  @media (max-width: 768px) {
+    .work__roadmap-items {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 800px) { .work__features-grid { grid-template-columns: 1fr; } }
+</style>

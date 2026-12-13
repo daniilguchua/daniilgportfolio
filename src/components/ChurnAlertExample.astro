@@ -1,0 +1,117 @@
+---
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+
+// Record titles and recommendations from the supplied export. Brackets mark redactions.
+const alerts = [
+  {
+    title: '🟠 Churn Risk — [account]: At Risk, Pulse 3.5/8, renews in 46d.',
+    recommendations: [
+      { emphasis: 'Get', text: ' [account] users logging in; it had 0 unique users in the last 90 days, and active users is its weakest Pulse driver.' },
+      { emphasis: 'Find', text: ' an executive sponsor above the current Senior Director-level contact, [current contact], while [incoming contact] takes over; [incoming contact] said 18 days ago that she was undecided about renewal.' },
+    ],
+  },
+  {
+    title: '🟠 Churn Risk — [account]: At Risk, Pulse 4.75/8, renews in 128d.',
+    recommendations: [
+      { emphasis: '', text: 'Run the save motion — read the Gong conversation · Launch review campaign · Wire one integration · Ads activation conversation · Invite a VP+ to business review on [product] - last review 489d ago, 1 conversation in 90d. A call is ALREADY booked for 2026-11-25 (3d away) with [contact] - use that session for this rather than booking another.' },
+    ],
+  },
+];
+const outcomes = [
+  ['✅ Set to renew', 'The renewal is secure. Further alerts stop.'],
+  ['🔄 In motion', 'Check again in 14 days if the score is still low.'],
+  ['🆘 Need help', 'Surface the account on the manager’s dashboard for help.'],
+  ['⚠️ Wrong read', 'Suppress repeat alerts and record the disputed signal.'],
+];
+---
+
+<div class:list={['excerpts', { compact }]}>
+  {(compact ? alerts.slice(0, 1) : alerts).map(alert => (
+    <figure class="alert-example">
+      <figcaption>Production alert excerpt <span>Identifying details redacted</span></figcaption>
+      <blockquote>
+        <p class="subject">{alert.title}</p>
+        {alert.recommendations.map(({ emphasis, text }) => (
+          <p>{emphasis && <strong>{emphasis}</strong>}{text}</p>
+        ))}
+      </blockquote>
+      {compact && <a class="study-link" href={`${import.meta.env.BASE_URL}projects/g2-churn-risk/#alert`}>Read both alert excerpts →</a>}
+    </figure>
+  ))}
+
+  {!compact && <details class="response-demo">
+    <summary>Try the response workflow</summary>
+    <div class="respond" data-alert-demo>
+      <p class="note">Local demo of the controls reps use in Slack.</p>
+      <button type="button" class="claim">🙋 Claim this alert</button>
+      <div class="choices" role="group" aria-label="Demo alert responses">
+        {outcomes.map(([label, reply]) => <button type="button" aria-pressed="false" data-reply={reply}>{label}</button>)}
+      </div>
+      <p class="response" role="status" aria-live="polite"></p>
+      <details class="follow-up">
+        <summary>Two-week follow-up</summary>
+        <p class="note">When the account is still at risk and the owner hasn’t replied, the rep can answer in the original thread.</p>
+        <div class="choices" role="group" aria-label="Demo follow-up responses">
+          {['📉 Still at risk', '🔄 In progress', '✅ Renewing', '⚠️ Wrong read'].map(label => <button type="button" aria-pressed="false" data-reply={`Demo response recorded: ${label}.`}>{label}</button>)}
+        </div>
+        <p class="response" role="status" aria-live="polite"></p>
+      </details>
+    </div>
+  </details>}
+</div>
+
+<style>
+  .excerpts { display: grid; align-content: start; min-width: 0; gap: 1rem; }
+  .alert-example {
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-primary);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-hover);
+    border-radius: var(--radius-md);
+    font-size: .94rem;
+    line-height: 1.55;
+  }
+  figcaption, blockquote { padding: 1rem clamp(.85rem, 2vw, 1.35rem); }
+  figcaption { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; border-bottom: 1px solid var(--color-border); font: 500 .76rem/1.4 var(--font-mono); color: var(--color-ir-3); }
+  figcaption span, .note { color: var(--color-text-secondary); }
+  blockquote, .respond { display: grid; gap: .8rem; }
+  blockquote { margin: 0; }
+  .subject { font-weight: 650; }
+  .compact { align-content: stretch; }
+  .compact .alert-example { font-size: .9rem; background: var(--color-bg-primary); }
+  .study-link { display: inline-block; padding: 0 clamp(.85rem, 2vw, 1.35rem) 1rem; color: var(--color-ir-3); }
+  summary, .study-link { cursor: pointer; font-size: .85rem; font-weight: 550; }
+  summary { color: var(--color-ir-2); }
+  .response-demo { border-top: 1px solid var(--color-border); padding-top: .8rem; }
+  .respond, .follow-up[open] > p, .follow-up .choices { margin-top: .7rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+  button { cursor: pointer; justify-self: start; color: var(--color-text-primary); font-size: .8rem; font-weight: 550; line-height: 1.35; border: 1px solid var(--color-border-hover); padding: .34rem .55rem; border-radius: .3rem; background: var(--color-bg-surface); }
+  .claim { background: #18573e; }
+  button:is(:hover, [aria-pressed="true"]) { border-color: var(--color-ir-3); color: var(--color-ir-2); }
+  button:disabled { cursor: default; }
+  .note, .response { font-size: .85rem; }
+  .response { color: var(--color-ir-2); }
+  .response:empty { display: none; }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-alert-demo]')) {
+    const claim = demo.querySelector<HTMLButtonElement>('button.claim')!;
+    claim.addEventListener('click', () => {
+      claim.textContent = '✓ Claimed by you';
+      claim.disabled = true;
+    });
+    for (const group of demo.querySelectorAll<HTMLElement>('.choices')) {
+      const buttons = group.querySelectorAll<HTMLButtonElement>('button');
+      const feedback = group.parentElement!.querySelector<HTMLElement>(':scope > [role="status"]')!;
+      for (const button of buttons) {
+        button.addEventListener('click', () => {
+          for (const choice of buttons) choice.setAttribute('aria-pressed', String(choice === button));
+          feedback.textContent = button.dataset.reply ?? '';
+        });
+      }
+    }
+  }
+</script>

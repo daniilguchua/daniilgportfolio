@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
+import AxiomShowcase from '../../components/AxiomShowcase.astro';
+import { caseStudies } from '../../data/caseStudies';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -12,14 +15,26 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
+const axiom = caseStudies.find(study => study.slug === project.id);
 ---
 
 <BaseLayout title={`${project.data.title} — Daniil Guchua`} description={project.data.description}>
   <article class="project-page">
-    <div class="project-page__hero">
+    {axiom ? (
+      <>
+        <CaseStudyHeader study={axiom}>{axiom.summary}</CaseStudyHeader>
+        <div class="container project-page__overview">
+          <details>
+            <summary>Explore the compiler and architecture</summary>
+            <AxiomShowcase />
+          </details>
+          {project.data.sourceUrl && <a href={project.data.sourceUrl} class="project-page__btn project-page__btn--secondary">View source on GitHub</a>}
+        </div>
+      </>
+    ) : <div class="project-page__hero">
       <div class="container">
-        <a href={`${import.meta.env.BASE_URL}#work`} class="project-page__back">
-          &larr; Back to Work
+        <a href={`${import.meta.env.BASE_URL}projects/`} class="project-page__back">
+          &larr; All case studies
         </a>
         <div class="project-page__meta">
           <span class="project-page__type">{project.data.type.replace('-', ' ')}</span>
@@ -49,7 +64,7 @@ const { Content } = await render(project);
           )}
         </div>
       </div>
-    </div>
+    </div>}
 
     {project.data.type === 'live-demo' && project.data.liveUrl && (
       <div class="project-page__demo">
@@ -57,7 +72,7 @@ const { Content } = await render(project);
       </div>
     )}
 
-    <div class="project-page__content container">
+    <div class:list={['project-page__content', 'container', { 'axiom-content': axiom }]}>
       <div class="prose">
         <Content />
       </div>
@@ -66,6 +81,16 @@ const { Content } = await render(project);
 </BaseLayout>
 
 <style>
+  .project-page__overview { max-width: 1080px; margin-top: 1.75rem; }
+  .project-page__overview details { border-block: 1px solid var(--color-border); margin-bottom: 1rem; }
+  .project-page__overview summary { cursor: pointer; color: var(--color-text-primary); padding: 1rem .1rem; }
+  .project-page__overview a { display: inline-block; }
+  .prose { min-width: 0; overflow-wrap: anywhere; }
+  .project-page__content.axiom-content { max-width: 1080px; }
+  .axiom-content .prose { max-width: 76ch; }
+  .prose :global(ul) { list-style: disc; }
+  .prose :global(ol) { list-style: decimal; }
+  .prose :global(table) { display: block; overflow-x: auto; }
   .project-page__hero {
     padding: calc(72px + 4rem) 0 3rem;
   }

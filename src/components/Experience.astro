@@ -1,30 +1,39 @@
 ---
-const experiences = [
+interface Props { highlights?: boolean }
+const { highlights = false } = Astro.props;
+const section = highlights ? 'highlights' : 'experience';
+const base = import.meta.env.BASE_URL;
+const earlierRoles = [
   {
     title: 'IT Operations Intern',
-    org: 'Kemper Insurance',
+    org: 'Kemper Corporation',
+    shortName: 'Kemper',
+    id: 'kemper',
     period: 'Jun — Aug 2025',
-    highlight: true,
     pullQuote: 'Presented deliverables to CIO, IT VPs, IT Leaders, and 50+ senior PMs.',
     bullets: [
-      'Conducted applied AI research and evaluated AI integration opportunities for the PMO; authored a prompt engineering techniques guide (COSTAR) for PMs to standardize leveraging AI tools for drafting status reports, RAID log updates, and dependency analysis.',
-      'Engineered data visualizations and compiled operational data for monthly CIO reports in Excel and PowerPoint, delivering actionable KPI insights on project health, resource bottlenecks, and schedule risk across active initiatives.',
-      'Led full redesign of the Project Manager Handbook, standardizing workflows and centralizing documentation. Presented deliverables to CIO, IT VPs, IT Leaders, and 50+ senior PMs, driving alignment with service dashboards and reporting structures.',
-      'Mentored under 3 senior PMs alongside regular intern duties — shadowed enterprise architecture reviews, observed cross-functional team coordination across IT Operations, and attended a ServiceNow integration session to understand how the PMO\'s tooling supported project delivery. Conducted meet-and-greets with IT VPs to learn how governance priorities cascaded across departments.',
+      'Engineered AI workflow automation agents with OpenAI APIs to draft status reports, update RAID logs, track dependencies and action items, and run risk analysis, increasing project manager productivity by 30%. Authored a COSTAR prompt engineering guide to standardize AI use across the PMO.',
+      'Built Excel visualizations and analyzed operational data for monthly CIO reports in Excel and PowerPoint. Highlighted key performance indicators for IT leadership so they could identify resource bottlenecks, monitor project health and address schedule risks across active initiatives.',
+      'Led a full redesign of the Project Manager Handbook into centralized technical documentation and a knowledge base. Presented the work to the CIO, IT VPs, IT leaders, and 50+ senior project managers, aligning shared workflows with service dashboards and reporting structures.',
+      'Mentored by three senior PMs. I shadowed enterprise architecture reviews, observed cross-functional team coordination across IT Operations, and attended a ServiceNow integration session to understand how the PMO\'s tooling supported project delivery. Conducted meet-and-greets with IT VPs to learn how governance priorities cascaded across departments.',
     ],
   },
   {
     title: 'IT Support Aide',
-    org: 'Northwestern McCormick School of Engineering IT',
+    org: 'Northwestern McCormick School of Engineering IT Office',
+    shortName: 'Northwestern',
+    id: 'northwestern-it',
     period: 'Sept 2023 — Sept 2025',
     bullets: [
       'Provided frontline technical support for 2,000+ engineering students and faculty — device provisioning, network configuration, software troubleshooting. Resolved 500+ tickets across macOS, Windows, and Linux.',
-      'Managed 8 computer labs: coordinated hardware refresh cycles, deployed software images, and maintained lab uptime. Only aide granted direct access to create and track tickets in the enterprise IT system.',
+      'Managed eight computer labs, coordinated hardware refresh cycles, deployed software images and maintained lab uptime. I was the only aide granted direct access to create and track tickets in the enterprise IT system.',
     ],
   },
   {
     title: 'Project Member — Vestibular Rehab Device',
     org: 'Shirley Ryan AbilityLab',
+    shortName: 'Shirley Ryan',
+    id: 'shirley-ryan',
     period: 'Mar — Jun 2024',
     pullQuote: 'Conducted user research alongside clinicians — patient data directly shaped every design decision.',
     bullets: [
@@ -35,6 +44,8 @@ const experiences = [
   {
     title: 'Project Lead — Learning Tool',
     org: 'Misericordia Home',
+    shortName: 'Misericordia',
+    id: 'misericordia',
     period: 'Sept — Dec 2023',
     pullQuote: 'Led a cross-functional team of four. The prototype was adopted by staff for ongoing resident engagement.',
     bullets: [
@@ -45,252 +56,194 @@ const experiences = [
 ];
 ---
 
-<section class="experience" id="experience">
-  <div class="experience__inner container">
-    <div class="experience__header" data-reveal>
-      <span class="section-label">Experience</span>
-      <h2 class="section-title experience__section-title">What I've Delivered</h2>
-      <p class="experience__subtitle">From enterprise AI workflows to medical device prototypes &mdash; always with the same commitment to clear communication and craft.</p>
+<section class="experience" id={section} aria-labelledby={`${section}-title`}>
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-title" id={`${section}-title`}>{highlights ? 'Experience highlights' : 'Experience'}</h2>
+      {!highlights && (
+        <nav aria-label="Jump to an employer">
+          <a href="#g2">G2</a>
+          {earlierRoles.map(role => <a href={`#${role.id}`}>{role.shortName}</a>)}
+        </nav>
+      )}
     </div>
-
-    <div class="experience__timeline">
-      <div class="experience__line" id="experience-line"></div>
-      {experiences.map((exp, i) => (
-        <div class={`experience__item ${exp.highlight ? 'experience__item--highlight' : ''}`} data-reveal style={`transition-delay: ${i * 0.1}s`}>
-          <div class="experience__dot"></div>
-          <div class="experience__card">
-            <div class="experience__card-header">
-              <div>
-                <h3 class="experience__role-title">{exp.title}</h3>
-                <span class="experience__org">{exp.org}</span>
-              </div>
-              <span class="experience__period">{exp.period}</span>
-            </div>
-            {exp.pullQuote && (
-              <blockquote class="experience__pull-quote">
-                {exp.pullQuote}
-              </blockquote>
-            )}
-            <ul class="experience__bullets">
-              {exp.bullets.map((bullet) => (
-                <li>{bullet}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ))}
-    </div>
+    <article class:list={['position', { featured: highlights }]} id={highlights ? undefined : 'g2'}>
+      <header>
+        <h3>{highlights ? 'G2' : 'G2, Inc.'}</h3>
+        <p class="role">GTM AI Engineering Apprentice</p>
+        <p class="dates">Aug 2026 – Present · Part-time</p>
+        <p class="role prior">GTM AI Engineering Intern</p>
+        <p class="dates">Jun 2026 – Aug 7, 2026</p>
+        {!highlights && <p class="note">G2 extended my internship into a part-time apprenticeship based on my performance.</p>}
+      </header>
+      {highlights ? (
+        <>
+          <ul class="bullets highlights">
+            <li>
+              <strong>Churn-risk agent.</strong> After 13 interviews with nine customer success managers, I built an agent that combines usage data, Salesforce records, emails and calls to recommend renewal actions. It delivered <b>1,470+ alerts</b> and saves reps <b>2+ hours per account</b>.
+              <a href={`${base}projects/g2-churn-risk/`}>Churn case study <span aria-hidden="true">↗</span></a>
+            </li>
+            <li>
+              <strong>AI Visibility Score.</strong> I pitched the idea to <b>G2’s CEO</b>, designed the scoring weights, built the Snowflake data model and led the public launch. Vendors can now track how often AI tools recommend their products.
+              <a href="https://ai.g2.com/aeo-leaderboard" target="_blank" rel="noopener noreferrer">Live leaderboard <span aria-hidden="true">↗</span></a>
+            </li>
+            <li>
+              <strong>Business review automation.</strong> I built a Claude workflow that cites the source of every figure and generates editable review decks. It increased review capacity <b>5×</b> and saved 28 customer success managers a combined <b>250+ hours a month</b>.
+              <a href={`${base}projects/g2-qbr-agent/`}>QBR case study <span aria-hidden="true">↗</span></a>
+            </li>
+          </ul>
+          <a class="see-all" href="#experience">
+            See all bullets
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v16m-7-7 7 7 7-7"/>
+            </svg>
+          </a>
+        </>
+      ) : (
+        <ul class="bullets">
+          <li>
+            <strong>Customer discovery.</strong> Embedded with Customer Success to lead discovery across roughly <b>200 customer calls and 13 interviews with nine customer success managers (CSMs)</b>. Mapped their workflows end to end and scoped <b>22 AI automation opportunities</b> that set the roadmap for the agents I deployed.
+          </li>
+          <li>
+            <strong>Churn-risk agent.</strong> Proposed, architected and deployed an AI agent in n8n that converts raw Pulse risk scores into weekly recommendations in the Slack deal rooms where CSMs and account managers (AMs) work. The agent explains what changed, identifies key contacts and recommends next steps for renewal, saving reps the work of researching each account across five systems. It delivered <b>1,470+ alerts across 630+ at-risk accounts</b> representing <b>$13M+ in annual recurring revenue</b> and saved <b>2+ hours per account</b>.
+            <a href={`${base}projects/g2-churn-risk/`}>Churn case study <span aria-hidden="true">↗</span></a>
+          </li>
+          <li>
+            <strong>Account data and engineering.</strong> Backtested risk signals across three renewal cohorts in Snowflake. Built seven n8n workflows that combine Snowflake data, Looker product usage, Salesforce renewal records, customer emails, Gong calls, Slack conversations and G2 review and buyer intent data into a single account history. Built a separate workflow that drafts customer follow-up emails for reps to review.
+          </li>
+          <li>
+            <strong>Feedback and manager dashboard.</strong> Gathered requirements directly from CSMs and AMs and evaluated the agent’s outputs with Customer Success leadership. Added interactive Slack replies, claim tracking and a way to mark individual recommendations complete. Built Pulse Watch so managers could see renewal risk, ownership, replies and changes in Pulse scores across hundreds of accounts. The dashboard helped leadership recognize the need for a centralized account view, which G2 is investing in through a new product.
+          </li>
+          <li>
+            <strong>Rollout and outcomes.</strong> I continue to refine the agent in weekly reviews with Customer Success leadership. When response rates fell by two thirds between the first and third alerts, I added shorter follow-ups and manager escalation. Flagged accounts moved up a risk band <b>5× as often as they moved down</b>. Scores for critical accounts improved <b>18%</b>, with a projected annual churn reduction of <b>about $1M</b>.
+          </li>
+          <li>
+            <strong>Quarterly business reviews.</strong> Built and deployed G2’s AI business review automation end to end, from proof of concept to production. Integrated eight data systems and consolidated eight review and presentation tools into a single Claude workflow that cites the source of each figure and generates editable, customer-ready decks. Increased QBR capacity <b>5×</b>, saved <b>28 CSMs a combined 250+ hours per month</b> and expanded the rollout to every account manager through Sales Enablement.
+            <a href={`${base}projects/g2-qbr-agent/`}>QBR case study <span aria-hidden="true">↗</span></a>
+          </li>
+          <li>
+            <strong>Buyer Intent.</strong> Built the first retention risk signal for a product line losing <b>39% of accounts annually</b>. Backtested the relationship between integration depth and churn, then built an agent that applies an LLM to Looker usage, Salesforce, Crossbeam and Gong call data. It identifies risk on accounts with no explicit churn signal and sends CSMs and AMs actionable alerts in Slack. Each cycle covers <b>200+ accounts</b> and <b>$7M+ in renewal annual contract value</b>.
+          </li>
+          <li>
+            <strong>g2.ai AI Visibility Score.</strong> Pitched the idea directly to <b>G2’s CEO</b> and designed the scoring methodology and weights so vendors could see how often AI tools recommend their products. Worked with the CIO, the broader C-suite and directors including the AEO director to decide which insights vendors would find useful and how to present them. Led development and coordinated the public launch. Built the Snowflake data model, wrote the SQL and developed a Claude-powered analytics tool to quantify share of voice and LLM citation rates, two metrics G2 had never measured.
+            <a href="https://ai.g2.com/aeo-leaderboard" target="_blank" rel="noopener noreferrer">Live leaderboard <span aria-hidden="true">↗</span></a>
+          </li>
+          <li>
+            <strong>Investor presentations.</strong> Co-built and deployed an agentic workflow with the CEO that converts AI visibility and market data into investor decks. The workflow has supported presentations to <b>10+ large institutional investors</b> and remains in use.
+          </li>
+          <li>
+            <strong>Reward case automation.</strong> Built an n8n workflow to triage reviewer reward inquiries. It extracts facts from Salesforce case conversations, applies rules to Snowflake review and reward records, and proposes replies, routing decisions and case updates.
+          </li>
+        </ul>
+      )}
+    </article>
+    {!highlights && earlierRoles.map(role => (
+      <article class="position" id={role.id}>
+        <header>
+          <h3>{role.org}</h3>
+          <p class="role">{role.title}</p>
+          <p class="dates">{role.period}</p>
+          {role.pullQuote && <p class="note">{role.pullQuote}</p>}
+        </header>
+        <ul class="bullets">
+          {role.bullets.map(bullet => <li>{bullet}</li>)}
+        </ul>
+      </article>
+    ))}
   </div>
 </section>
 
 <style>
   .experience {
-    padding: var(--spacing-section) 0;
-    /* no tint — clean dark */
+    --role-column: minmax(15rem, 28%);
+    --gutter: clamp(1.6rem, 4.5vw, 4.5rem);
+    padding-block: clamp(2rem, 4.5vw, 3.25rem) clamp(2.25rem, 5vw, 4rem);
+    scroll-margin-top: 72px;
   }
-
-  .experience__header {
-    margin-bottom: 3rem;
+  .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.1rem; margin-bottom: 1.65rem; }
+  .section-title { font-size: var(--text-3xl); margin: 0; }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; }
+  nav a { color: var(--color-ir-2); font-size: .92rem; padding-block: .35rem; }
+  nav a:hover { color: white; text-decoration: underline; text-underline-offset: .2rem; }
+  .position {
+    display: grid;
+    grid-template-columns: var(--role-column) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+    scroll-margin-top: 100px;
   }
-
-  .experience__subtitle {
-    font-size: var(--text-sm);
-    color: var(--color-text-tertiary);
-    max-width: 560px;
-    margin-top: 0.25rem;
-    line-height: 1.5;
-  }
-
-  .experience__section-title {
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .experience__section-title.revealed {
-    clip-path: inset(0 0% 0 0);
-  }
-
-  .experience__timeline {
-    position: relative;
-    padding-left: 2rem;
-  }
-
-  .experience__line {
-    position: absolute;
-    left: 5px;
-    top: 8px;
-    bottom: 8px;
-    width: 1px;
-    background: linear-gradient(to bottom, var(--color-accent), var(--color-border));
-    transform-origin: top;
-  }
-
-  .experience__item {
-    position: relative;
-    padding-bottom: 2.5rem;
-  }
-
-  .experience__item:last-child {
-    padding-bottom: 0;
-  }
-
-  .experience__dot {
-    position: absolute;
-    left: -2rem;
-    top: 8px;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: var(--color-bg-primary);
-    border: 2px solid var(--color-border-hover);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .experience__item--highlight .experience__dot {
-    width: 14px;
-    height: 14px;
-    left: calc(-2rem - 1.5px);
-    border-color: var(--color-accent);
-    box-shadow: 0 0 12px var(--color-accent-glow);
-  }
-
-  .experience__item:hover .experience__dot {
-    transform: scale(1.3);
-    box-shadow: 0 0 12px var(--color-accent-glow);
-  }
-
-  .experience__card {
-    background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: 1.5rem;
-    transition: border-color 0.2s ease;
-  }
-
-  .experience__item--highlight .experience__card {
-    border-left: 2px solid transparent;
-    border-image: linear-gradient(to bottom, var(--color-accent), var(--color-ir-4)) 1;
-    border-image-slice: 0 0 0 1;
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.03), rgba(168, 85, 247, 0.02), var(--color-bg-card));
-  }
-
-  .experience__card:hover {
-    border-color: var(--color-border-hover);
-  }
-
-  .experience__card-header {
-    display: flex;
+  .position + .position { margin-top: 2.65rem; padding-top: 2.65rem; border-top: 1px solid var(--color-border-hover); }
+  .position:not(.featured) header { position: sticky; top: 100px; }
+  .position h3 { font-weight: 650; font-size: 1.45rem; color: var(--color-ir-3); line-height: 1.25; }
+  .featured { grid-template-rows: max-content 1fr; row-gap: 1.55rem; }
+  .featured .highlights { grid-column: 2; grid-row: 1 / 3; }
+  .see-all {
+    display: inline-flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 1rem;
-    margin-bottom: 0.5rem;
+    width: min(100%, 17rem);
+    min-height: 4.25rem;
+    padding: .9rem 1.45rem;
+    border-radius: 999px;
+    color: #071322;
+    background: linear-gradient(110deg, #a8ddff, #c4bbff);
+    font-size: 1.25rem;
+    font-weight: 640;
+    line-height: 1.25;
+    letter-spacing: -.025em;
+    box-shadow: 0 0 25px rgb(120 177 255 / .12);
+    transition: filter .22s, box-shadow .22s;
   }
-
-  .experience__role-title {
-    font-family: var(--font-heading);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    color: var(--color-text-primary);
+  .see-all:hover, .see-all:focus-visible {
+    color: #071322;
+    filter: brightness(1.08);
+    box-shadow: 0 0 26px rgb(120 177 255 / .23);
   }
-
-  .experience__org {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    letter-spacing: 0.05em;
-  }
-
-  .experience__period {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-text-tertiary);
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-  }
-
-  .experience__pull-quote {
-    font-family: var(--font-body);
-    font-size: var(--text-base);
-    color: var(--color-text-primary);
-    font-weight: 500;
-    line-height: 1.5;
-    padding: 0.75rem 1rem;
-    margin: 0.75rem 0 1rem;
-    border-left: 2px solid var(--color-accent);
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  }
-
-  .experience__bullets {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .experience__bullets li {
+  a:focus-visible { outline: 2px solid var(--color-ir-2); outline-offset: .25rem; }
+  .note { font-size: .94rem; line-height: 1.6; color: var(--color-ir-2); margin-top: 1.1rem; }
+  .role { font-size: 1.07rem; font-weight: 550; line-height: 1.4; color: var(--color-text-primary); margin: .5rem 0 .25rem; }
+  .prior { margin-top: 1.15rem; font-weight: 450; color: #d2d5e1; }
+  .dates { font: 400 .78rem/1.55 var(--font-mono); color: #adb4c6; }
+  .bullets { display: grid; gap: 1.15rem; list-style: none; }
+  .bullets li {
     position: relative;
-    padding-left: 1rem;
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-    line-height: 1.6;
+    padding-left: 1.2rem;
+    color: #d1d4df;
+    font-size: 1rem;
+    line-height: 1.62;
+    text-wrap: pretty;
   }
-
-  .experience__bullets li::before {
-    content: '\203A';
+  .bullets li::before {
     position: absolute;
-    left: 0;
-    color: var(--color-text-muted);
-    font-weight: 700;
+    left: 0; top: .6em;
+    content: '';
+    width: .4rem; height: .4rem;
+    border-radius: 50%;
+    background: var(--color-ir-3);
+    box-shadow: 0 0 .55rem rgb(96 184 232 / .48);
   }
-
+  .highlights li { font-size: clamp(1rem, 1.32vw, 1.075rem); }
+  .bullets strong { color: white; font-weight: 650; }
+  .bullets b { color: #c5dfff; font-weight: 580; }
+  .bullets a { color: #75ccff; white-space: nowrap; font-size: .9rem; font-weight: 520; margin-left: .25rem; }
+  .bullets a:hover { text-decoration: underline; text-underline-offset: .2rem; }
+  @media (max-width: 900px) {
+    .experience { --role-column: 13rem; }
+    .see-all { font-size: 1.14rem; padding-inline: 1.1rem; }
+  }
   @media (max-width: 768px) {
-    .experience__card-header {
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .experience__section-title {
-      clip-path: none;
-    }
+    .position { grid-template-columns: minmax(0, 1fr); gap: 1.15rem; }
+    .position:not(.featured) header { position: static; }
+    .section-head { margin-bottom: 1.1rem; }
+    .position h3 { font-size: 1.25rem; margin-bottom: .35rem; }
+    .position + .position { margin-top: 1.9rem; padding-top: 1.9rem; }
+    .role { font-size: 1rem; margin: 0; }
+    .prior, .note { margin-top: .5rem; }
+    .featured { grid-template-rows: auto; }
+    .featured .highlights { grid-column: auto; grid-row: auto; }
+    .see-all { width: min(100%, 25rem); justify-self: center; justify-content: center; gap: 1.1rem; font-size: 1.24rem; margin-top: .5rem; }
+    .bullets li { padding-left: .95rem; }
+    .bullets a { margin-left: 0; }
   }
 </style>
-
-<script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-  gsap.registerPlugin(ScrollTrigger);
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const expTitle = document.querySelector('.experience__section-title');
-  if (expTitle && !reducedMotion) {
-    ScrollTrigger.create({
-      trigger: expTitle,
-      start: 'top 85%',
-      once: true,
-      onEnter: () => expTitle.classList.add('revealed'),
-    });
-  }
-
-  // Timeline line draw animation
-  const expLine = document.getElementById('experience-line');
-  if (expLine && !reducedMotion) {
-    gsap.fromTo(expLine,
-      { scaleY: 0 },
-      {
-        scaleY: 1,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: '.experience__timeline',
-          start: 'top 75%',
-          end: 'bottom 90%',
-          scrub: 0.5,
-        },
-      }
-    );
-  }
-</script>

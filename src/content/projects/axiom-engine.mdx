@@ -3,15 +3,21 @@ title: "Axiom Engine"
 subtitle: "An AI platform with a self-healing compiler that auto-repairs ~95% of broken LLM output — saving money, cutting latency, and proving that reliable AI doesn't have to be expensive"
 date: 2024-12-01
 type: case-study
-tags: ["Python", "Flask", "Google Gemini 2.5 Pro", "LangChain", "FAISS", "RAG", "Mermaid.js", "Three.js", "Docker", "SQLite", "pytest"]
+tags: ["Python", "Flask", "Google Gemini", "LangChain", "FAISS", "RAG", "Mermaid.js", "Three.js", "Docker", "SQLite", "pytest"]
 thumbnail: "/images/axiom-preview.png"
 sourceUrl: "https://github.com/daniilguchua/axiom-engine"
 featured: true
 flagship: true
 color: "#0ea5e9"
-description: "A full-stack AI platform that generates, renders, and self-heals interactive algorithm visualizations using Google Gemini 2.5 Pro, LangChain, FAISS, and Three.js."
+description: "A full-stack AI platform that generates, renders, and self-heals interactive algorithm visualizations using Google Gemini, LangChain, FAISS, and Three.js."
 order: 0
 ---
+
+## What a learner sees
+
+In Dijkstra’s algorithm, two routes can reach the same node. Which one should we keep? A learner can select the node, compare the distances, change an edge weight and replay the decision. Switching from Explorer to Engineer or Architect keeps the same input and step while adding pseudocode, complexity analysis or a correctness argument.
+
+I also built a PDF workspace. In the sample lesson, a student can ask why a binary search misses tag 44, inspect the highlighted passage on page 3, then run the search for 43 with the numbers extracted from the handout. The solver computes the comparisons. The tutor explains them.
 
 ## By The Numbers
 
@@ -21,7 +27,7 @@ order: 0
 | End-to-End Latency | &lt;2s query to render |
 | Repaired Free | ~85% fixed without any API call |
 | Lines of Code | 10,000+ across 64 source files |
-| API Endpoints | 31 across 8 Flask blueprints |
+| API Endpoints | Flask routes for lessons, tutoring, PDFs and diagrams |
 | AI Personas | 3 (Explorer, Engineer, Architect) |
 | Prompt Injection Patterns | 11 compiled regex detectors |
 | Test Infrastructure | 10 modules, 23 fixtures |
@@ -42,7 +48,7 @@ Existing algorithm visualization tools are static, pre-built, and limited. Stude
 
 Axiom Engine is a full-stack platform that uses AI to **generate, render, and self-heal** interactive algorithm visualizations from natural language descriptions. You describe an algorithm — anything from Dijkstra's to backpropagation to transformer self-attention — and the system generates a complete step-by-step visual simulation with Mermaid flowcharts, markdown narratives, data table overlays, and step analysis tracking.
 
-The system spans **10,000+ lines of code** across 64 source files, with 31 REST API endpoints across 8 Flask blueprints. It features a 4-tier self-healing Mermaid compiler that achieves ~95% automatic repair, a complete RAG document pipeline, semantic caching, and three distinct AI teaching personas.
+I built a Python solver for five guided algorithms so the tutor can explain each step using the actual values from the computation. It features a 4-tier self-healing Mermaid compiler that achieves ~95% automatic repair, a complete RAG document pipeline, semantic caching, and three distinct AI teaching personas.
 
 ## Architecture
 
@@ -51,7 +57,7 @@ The full request lifecycle — from user query to cached, verified render:
 1. **Validate** — 11 compiled regex injection patterns screen every input
 2. **Cache Lookup** — SHA-256 exact match → cosine similarity ≥0.80 semantic search → hit = instant serve, miss = continue
 3. **Persona Selection** — Explorer, Engineer, or Architect loaded via Strategy pattern (swaps prompt, temperature, complexity)
-4. **Gemini Generation** — Streaming response from Gemini 2.5 Pro (~847 tokens, ~1.2s)
+4. **Gemini Generation** — Streaming response from Gemini (~847 tokens, ~1.2s)
 5. **Repair Pipeline** — 4-tier escalation: T1 regex (5ms, $0, ~60% fixed) → T2 JS sanitizer (10ms, $0, ~85%) → T3 LLM + Python (~3s) → T4 LLM + Full (~5s, ~95% total)
 6. **Render** — Mermaid.js compile to interactive flowchart
 7. **Verify & Cache** — Only verified-complete simulations are cached for 24h
@@ -63,7 +69,7 @@ The system follows a layered architecture:
 - **Middleware** — Cross-cutting concerns: `@rate_limit`, `@validate_session`, `@require_api_key`, `InputValidator` with 11 compiled injection patterns
 - **Core Services** — Persona engine (Strategy pattern), Mermaid sanitizer (23+ regex), session manager (RLock, TTL, LRU), repair tester (5-pipeline benchmark)
 - **Cache Layer** — Facade pattern delegating to: semantic cache, repair tracker, repair logger, feedback logger, SQLite database
-- **External Services** — Google Gemini 2.5 Pro (streaming generation), Gemini Embeddings (768-dim), FAISS IndexFlatL2
+- **External Services** — Google Gemini (streaming generation), Gemini Embeddings (768-dim), FAISS IndexFlatL2
 
 ## Self-Healing Mermaid Compiler
 
@@ -149,7 +155,7 @@ This is early MLOps infrastructure: structured data collection with clear labeli
 
 ## RAG Document Pipeline
 
-Upload any PDF and Axiom unlocks two document-aware modes:
+For PDFs with selectable text, Axiom uses page references to connect explanations to the source.
 
 1. **Document Ingestion** — PyMuPDF extraction with page-level metadata → RecursiveCharacterTextSplitter (1,000 chars, 100-char overlap) → Google `gemini-embedding-001` (768-dim vectors) → FAISS `IndexFlatL2`
 2. **Smart Intent Routing** — 41 phrase-based trigger patterns (not bare keywords) classify every query into: `DOCUMENT_QA`, `DOCUMENT_SIMULATION`, `NEW_SIMULATION`, or `GENERAL_QA`
@@ -226,7 +232,7 @@ Chart.js analytics dashboard showing repair tier distribution, cache hit rates, 
 
 ## Engineering Challenges
 
-**The LLM Output Problem:** LLMs produce broken Mermaid ~30-40% of the time. Built a custom syntax repair compiler — a 4-tier escalation with 23+ ordered regex transforms and a 13-phase JS sanitizer using string literal masking from compiler design. ~95% auto-repair without API calls.
+**Repairing model output.** In Axiom, roughly 30–40% of generated Mermaid diagrams had syntax errors. I built a four-stage repair pipeline with 23 ordered regex transforms and a 13-phase JavaScript sanitizer that masks string literals. The first two stages fix about 85% of failures locally. With model-assisted repair, the total reaches about 95%.
 
 **The State Continuity Problem:** "Generate More" requests have no memory of algorithm state. Engineered a context injection system feeding last 3 rendered graphs + step_analysis objects back into the prompt, preserving correctness across continuation chains.
 
@@ -236,9 +242,9 @@ Chart.js analytics dashboard showing repair tier distribution, cache hit rates, 
 
 ## Tech Stack
 
-- **Backend**: Python, Flask, Google Gemini 2.5 Pro, LangChain, FAISS, PyMuPDF, SQLite (WAL), Pydantic
+- **Backend**: Python, Flask, Google Gemini, LangChain, FAISS, PyMuPDF, SQLite (WAL), Pydantic
 - **Frontend**: Vanilla JavaScript (10-module IIFE), Mermaid.js 11.3, Three.js r128, svg-pan-zoom, marked.js, Prism.js, Chart.js, GSAP
-- **Testing**: pytest (10 modules, 23 fixtures), pytest-mock, pytest-cov, freezegun
+- **Testing**: pytest, pytest-mock, pytest-cov, freezegun
 - **Infrastructure**: Docker (Python 3.9-slim), Docker Compose, GitHub Actions CI/CD
 
 ## What I Learned

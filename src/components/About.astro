@@ -1,19 +1,13 @@
----
-const aboutText = "I'm a software engineer focused on production AI systems — not tutorial projects. Axiom Engine is 10,000+ lines of self-healing infrastructure: RAG pipelines, semantic caching, 4-tier repair escalation, 31 API endpoints, 219 tests. I built it because I needed it, and I shipped it because AI should heal itself instead of failing silently. What makes me different is how I think. My cognitive science minor taught me that 'intuitive' isn't a vibe — it's a measurable property of information architecture. That's why Axiom has three AI personas calibrated from learning science research. Why I measure everything — tier success rates, repair latency, user outcomes — and let the data shape the system. Systems + ML + CogSci isn't three interests — it's one thesis: the best AI adapts to people, not the other way around. I'm also a communicator and a collaborator. I've presented to CIOs, led cross-functional teams, and built for users who see the world differently. I work best when I can brainstorm with smart people, move fast, and iterate until it's right.";
-const words = aboutText.split(' ');
-
----
-
 <section class="about" id="about">
   <div class="about__inner container">
-    <div class="about__story" data-reveal>
+    <div class="about__story">
       <span class="section-label">About</span>
-      <h2 class="section-title about__title">Perspective shapes what I build.</h2>
-      <p class="about__text" id="about-text">
-        {words.map((word) => (
-          <span class="about__word">{word} </span>
-        ))}
-      </p>
+      <h2 class="section-title">What happens at step three?</h2>
+      <div class="about__text">
+        <p>When I was learning algorithms at Northwestern, I’d get halfway through tracing one and wonder which value I’d just changed. I wanted to point at a node and ask, “How did we get here?” That’s a feature in <a href={`${import.meta.env.BASE_URL}projects/axiom-engine/`}>Axiom Engine</a> now.</p>
+        <p>At G2, I found myself asking a similar question. A customer success manager could see a low health score and know the customer had already agreed to a plan. The score couldn’t tell them that. I spent weeks listening to calls and interviewing the team to figure out what I’d need to build for them to trust the next alert.</p>
+        <p>I study computer science and cognitive science. My favorite part of both is watching someone work through a problem and finding the exact step where a tool could help.</p>
+      </div>
 
       <div class="about__links">
         <a href="https://www.linkedin.com/in/daniil-guchua" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -23,25 +17,24 @@ const words = aboutText.split(' ');
     </div>
 
     <div class="about__sidebar">
-      <!-- Philosophy -->
-      <div class="about__card" data-reveal>
-        <span class="about__card-overline">Philosophy</span>
-        <p class="about__philosophy-text">I see problems from angles most engineers miss. I build the efficient solution, not just a working one. Then I explain it clearly &mdash; to engineers, to executives, to users.</p>
+      <div class="about__card">
+        <span class="about__card-overline">At Northwestern</span>
+        <p class="about__studies">B.S. in Computer Science<br />AI concentration<br />Cognitive Science minor</p>
       </div>
       <!-- GitHub -->
-      <div class="about__card" data-reveal>
+      <div class="about__card">
         <span class="about__card-overline">GitHub</span>
         <div class="about__github-stats" id="about-github">
           <div class="about__github-stat">
-            <span class="about__github-value" data-count="50" data-suffix="+">0</span>
+            <span class="about__github-value">50+</span>
             <span class="about__github-label">Repos</span>
           </div>
           <div class="about__github-stat">
-            <span class="about__github-value" data-count="15" data-suffix="K+">0</span>
+            <span class="about__github-value">15K+</span>
             <span class="about__github-label">Lines</span>
           </div>
           <div class="about__github-stat">
-            <span class="about__github-value" data-count="6" data-suffix="+">0</span>
+            <span class="about__github-value">6+</span>
             <span class="about__github-label">Languages</span>
           </div>
         </div>
@@ -69,29 +62,9 @@ const words = aboutText.split(' ');
     align-items: start;
   }
 
-  .about__title {
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .about__title.revealed {
-    clip-path: inset(0 0% 0 0);
-  }
-
-  .about__text {
-    font-size: var(--text-base);
-    line-height: 1.8;
-    margin-bottom: 2rem;
-  }
-
-  .about__word {
-    color: var(--color-text-muted);
-    transition: color 0.3s ease;
-  }
-
-  .about__word.highlighted {
-    color: var(--color-text-primary);
-  }
+  .about__text { display: grid; gap: 1rem; font-size: 1.04rem; line-height: 1.75; color: #d1d4df; margin-bottom: 1.7rem; }
+  .about__text a { color: var(--color-ir-3); }
+  .about__text a:hover { text-decoration: underline; }
 
   .about__links {
     display: flex;
@@ -102,7 +75,7 @@ const words = aboutText.split(' ');
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     font-weight: 500;
-    color: var(--color-text-muted);
+    color: var(--color-ir-2);
     text-decoration: none;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -134,7 +107,7 @@ const words = aboutText.split(' ');
 
   .about__card-overline {
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.74rem;
     color: var(--color-text-muted);
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -142,7 +115,7 @@ const words = aboutText.split(' ');
     margin-bottom: 0.5rem;
   }
 
-  .about__philosophy-text {
+  .about__studies {
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
     line-height: 1.6;
@@ -170,7 +143,7 @@ const words = aboutText.split(' ');
 
   .about__github-label {
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.74rem;
     color: var(--color-text-muted);
     letter-spacing: 0.05em;
   }
@@ -198,93 +171,4 @@ const words = aboutText.split(' ');
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .about__title {
-      clip-path: none;
-    }
-
-    .about__word {
-      color: var(--color-text-secondary);
-    }
-  }
 </style>
-
-<script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-  gsap.registerPlugin(ScrollTrigger);
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Clip-path title reveal
-  const aboutTitle = document.querySelector('.about__title');
-  if (aboutTitle && !reducedMotion) {
-    ScrollTrigger.create({
-      trigger: aboutTitle,
-      start: 'top 85%',
-      once: true,
-      onEnter: () => aboutTitle.classList.add('revealed'),
-    });
-  }
-
-  // GitHub stats counter animation
-  const githubStats = document.getElementById('about-github');
-  if (githubStats && !reducedMotion) {
-    const statValues = githubStats.querySelectorAll('.about__github-value');
-
-    ScrollTrigger.create({
-      trigger: githubStats,
-      start: 'top 80%',
-      once: true,
-      onEnter: () => {
-        statValues.forEach((el) => {
-          const target = parseInt(el.getAttribute('data-count') || '0', 10);
-          const suffix = el.getAttribute('data-suffix') || '';
-          const obj = { val: 0 };
-
-          gsap.to(obj, {
-            val: target,
-            duration: 1.5,
-            ease: 'power2.out',
-            onUpdate: () => {
-              (el as HTMLElement).textContent = Math.round(obj.val) + suffix;
-            },
-          });
-        });
-      },
-    });
-  } else if (githubStats) {
-    githubStats.querySelectorAll('.about__github-value').forEach((el) => {
-      const target = el.getAttribute('data-count') || '0';
-      const suffix = el.getAttribute('data-suffix') || '';
-      (el as HTMLElement).textContent = target + suffix;
-    });
-  }
-
-  // Word-by-word scroll highlight
-  const aboutText = document.getElementById('about-text');
-  if (aboutText && !reducedMotion) {
-    const words = aboutText.querySelectorAll('.about__word');
-
-    ScrollTrigger.create({
-      trigger: aboutText,
-      start: 'top 75%',
-      end: 'bottom 50%',
-      scrub: 0.5,
-      onUpdate: (self) => {
-        const progress = self.progress;
-        const totalWords = words.length;
-        const highlightIndex = Math.floor(progress * totalWords);
-
-        words.forEach((word, i) => {
-          if (i <= highlightIndex) {
-            word.classList.add('highlighted');
-          } else {
-            word.classList.remove('highlighted');
-          }
-        });
-      },
-    });
-  }
-</script>

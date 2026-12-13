@@ -9,7 +9,7 @@ const projects = defineCollection({
     date: z.coerce.date(),
     type: z.enum(['live-demo', 'case-study', 'video-walkthrough']),
     tags: z.array(z.string()),
-    thumbnail: z.string(),
+    thumbnail: z.string().optional(),
     liveUrl: z.string().optional(),
     sourceUrl: z.string().optional(),
     featured: z.boolean().default(false),

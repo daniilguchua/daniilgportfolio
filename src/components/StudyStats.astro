@@ -1,0 +1,44 @@
+---
+import type { CaseStudy } from '../data/caseStudies';
+interface Props { study: CaseStudy }
+const { study } = Astro.props;
+---
+
+<div class="stats-region">
+  <dl class="study-stats" aria-label={`${study.title} metrics`}>
+    {study.stats.map(({ value, label }) => (
+      <div><dt>{label}</dt><dd>{value}</dd></div>
+    ))}
+  </dl>
+</div>
+
+<style>
+  .stats-region { display: grid; min-width: 0; container: study-metrics / inline-size; }
+  .study-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: .55rem;
+  }
+  .study-stats div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    container-type: inline-size;
+    padding: .85rem clamp(.6rem, 2cqi, 1.15rem);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-hover);
+    border-radius: var(--radius-md);
+  }
+  dd {
+    order: -1;
+    font: 600 clamp(1.12rem, 20cqi, 2.15rem)/1.1 var(--font-display);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.055em;
+    color: var(--color-text-primary);
+  }
+  dt { margin-top: .55rem; font-size: .77rem; line-height: 1.4; color: var(--color-text-secondary); }
+  @container study-metrics (min-width: 28rem) { .study-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container study-metrics (max-width: 13rem) { .study-stats { grid-template-columns: 1fr; } }
+</style>

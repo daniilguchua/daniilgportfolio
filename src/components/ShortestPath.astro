@@ -1,0 +1,110 @@
+---
+const points = {
+  A: [34, 107], B: [138, 31], C: [144, 187], D: [280, 54], E: [356, 158],
+};
+type Vertex = keyof typeof points;
+const edges: [Vertex, Vertex, number, number, number][] = [
+  ['A','B',2,80,54], ['A','C',5,77,159], ['B','C',1,125,110],
+  ['B','D',4,211,29], ['C','D',2,200,110], ['C','E',6,250,188], ['D','E',1,332,98],
+];
+// Each step settles one vertex and updates the best known routes to its neighbors.
+const steps = [
+  { current: 'A', routes: ['AB','AC'], distances: [0,2,5,null,null], note: 'From A, B costs 2 and C costs 5. Visit the closest point first.' },
+  { current: 'B', routes: ['AB','BC','BD'], distances: [0,2,3,6,null], note: 'Going through B cuts the cost to C from 5 to 3. D costs 6 so far.' },
+  { current: 'C', routes: ['AB','BC','CD','CE'], distances: [0,2,3,5,9], note: 'Through C, we can reach D for 5 instead of 6. The first route to E costs 9.' },
+  { current: 'D', routes: ['AB','BC','CD','DE'], distances: [0,2,3,5,6], note: 'The edge from D to E costs just 1. That brings the total for E down to 6.' },
+  { current: 'E', routes: ['AB','BC','CD','DE'], distances: [0,2,3,5,6], note: 'A → B → C → D → E is the shortest path. Its four edges cost 2 + 1 + 2 + 1 = 6.' },
+];
+---
+<figure class="path" data-trace data-steps={JSON.stringify(steps)}>
+  <figcaption>Dijkstra’s algorithm <span>Shortest path · A → E</span></figcaption>
+  <svg viewBox="0 0 390 221" role="img" aria-label="Weighted graph. A to B costs 2, A to C 5, B to C 1, B to D 4, C to D 2, C to E 6 and D to E 1.">
+    {edges.map(([from, to, weight, x, y]) => (
+      <g data-edge={from+to} class:list={{ active: steps[0].routes.includes(from+to) }}>
+        <line x1={points[from][0]} y1={points[from][1]} x2={points[to][0]} y2={points[to][1]} />
+        <text x={x} y={y}>{weight}</text>
+      </g>
+    ))}
+    {Object.entries(points).map(([key,[x,y]]) => (
+      <g data-point={key} transform={`translate(${x} ${y})`} class:list={{ visiting: key==='A' }}>
+        <circle r="19" />
+        <text x="0" y="1">{key}</text>
+      </g>
+    ))}
+  </svg>
+  <div class="reading" role="status" aria-atomic="true">
+    <div class="distances">
+      <span>Cost from A</span>
+      {Object.keys(points).map((key,i) => <span>{key} <b>{steps[0].distances[i] ?? '∞'}</b></span>)}
+    </div>
+    <p>{steps[0].note}</p>
+  </div>
+  <div class="controls">
+    <span class="position">Step 1 / {steps.length}</span>
+    <button type="button" aria-label="Previous step" class="back" disabled>←</button>
+    <button type="button" class="next">Next step →</button>
+  </div>
+</figure>
+<style>
+  .path {
+    margin: 0 auto;
+    width: min(100%, 25rem);
+    font-size: .9rem;
+    text-align: left;
+    color: #d7dceb;
+    line-height: 1.45;
+  }
+  figcaption, .distances, .controls { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  figcaption { font-weight: 550; font-size: .98rem; color: var(--color-text-primary); flex-wrap: wrap; }
+  figcaption span, .distances, .position { font: .76rem/1.5 var(--font-mono); color: var(--color-ir-2); }
+  svg { display: block; width: 100%; margin: .7rem 0; overflow: visible; }
+  line, circle { stroke: #53617e; stroke-width: 1.45px; transition: stroke .32s ease, fill .3s ease; }
+  text { font: 500 14px var(--font-mono); fill: #a3afc6; text-anchor: middle; dominant-baseline: central; }
+  circle { stroke: #697c9e; fill: #0b1121; }
+  [data-point] text { font-size: 16px; fill: #ecf1ff; }
+  .active line, .settled circle { stroke: #75d3ff; stroke-width: 2.5px; filter: drop-shadow(0 0 5px rgb(92 199 255 / .45)); }
+  .active text { fill: #8edfff; }
+  .visiting circle { stroke: #f1f2ff; stroke-width: 1.4px; fill: #cbbaff; filter: drop-shadow(0 0 12px rgb(166 131 255 / .65)); }
+  .visiting text { fill: #140f24; }
+  .reading p { min-height: 2.9em; text-wrap: pretty; margin: .65rem 0 .55rem; }
+  .distances { padding-top: .7rem; border-top: 1px solid var(--color-border-hover); }
+  .distances b { font-weight: 600; color: #f5f7ff; }
+  .position { margin-right: auto; color: var(--color-text-secondary); }
+  button { border: 1px solid rgb(183 204 245 / .27); color: #e2eaff; border-radius: 2rem; padding: 0 .9rem; height: 2.4rem; font: 500 .82rem var(--font-body); cursor: pointer; }
+  button:hover:enabled, button:focus-visible { background: #1a263d; border-color: #839abe; }
+  .back { width: 2.4rem; padding: 0; font-size: 1rem; }
+  button:disabled { opacity: .4; cursor: default; }
+  .next { min-width: 7rem; }
+  @media(max-width: 450px) {
+    .reading p { min-height: 4.35em; }
+    figcaption span { font-size: .7rem; }
+  }
+</style>
+<script>
+  for (const graph of document.querySelectorAll<HTMLElement>('[data-trace]')) {
+    const steps: {current:string; routes:string[]; distances:(number|null)[]; note:string}[] = JSON.parse(graph.dataset.steps!);
+    const next = graph.querySelector<HTMLButtonElement>('.next')!;
+    const back = graph.querySelector<HTMLButtonElement>('.back')!;
+    let index = 0;
+    function show(step: number) {
+      index = step;
+      const {current, routes, distances, note} = steps[step];
+      graph.querySelectorAll<SVGGElement>('[data-edge]').forEach(edge => {
+        edge.classList.toggle('active', routes.includes(edge.dataset.edge!));
+      });
+      graph.querySelectorAll<SVGGElement>('[data-point]').forEach((node,i) => {
+        node.classList.toggle('visiting', node.dataset.point === current);
+        node.classList.toggle('settled', i < step);
+      });
+      graph.querySelectorAll('.distances b').forEach((label,i) => {
+        label.textContent = String(distances[i] ?? '∞');
+      });
+      graph.querySelector('.reading p')!.textContent = note;
+      graph.querySelector('.position')!.textContent = `Step ${step+1} / ${steps.length}`;
+      back.disabled = step === 0;
+      next.textContent = step === steps.length - 1 ? 'Restart ↺' : 'Next step →';
+    }
+    next.addEventListener('click', () => show((index+1) % steps.length));
+    back.addEventListener('click', () => show(Math.max(0,index-1)));
+  }
+</script>

@@ -1,350 +1,125 @@
 ---
 import AuroraBackground from './AuroraBackground.astro';
+import ShortestPath from './ShortestPath.astro';
 ---
-
 <section class="hero" id="home">
   <AuroraBackground />
-
-  <div class="hero__content container">
-    <span class="hero__label" id="hero-label">Northwestern CS &middot; Systems + ML + Cognitive Science &middot; March 2027</span>
-
-    <h1 class="hero__name" id="hero-name">Daniil Guchua</h1>
-
-    <div class="hero__statement" id="hero-statement">
-      <p class="hero__statement-line hero__statement-line--thin">I built an AI platform</p>
-      <p class="hero__statement-line hero__statement-line--iridescent iridescent-text">that heals its own code.</p>
-      <p class="hero__motto" id="hero-motto">I think like a cognitive scientist. I build like an engineer.</p>
-      <p class="hero__statement-sub">Ryan Scholar. Most engineers optimize for the machine. I also optimize for the person &mdash; CS and cognitive science together mean I design systems around how people actually think. I&rsquo;ve presented to CIOs and built agentic pipelines in the same internship. Seeking software engineering, AI/ML, and data science roles &mdash; internships now, full-time March 2027.</p>
+  <div class="hero__inner container">
+    <div class="intro">
+      <p class="label">Applied AI &amp; Software Engineering <span>Northwestern CS &middot; June 2027</span></p>
+      <h1>Daniil Guchua</h1>
+      <div class="statement">
+        <p>I build AI agents at G2</p>
+        <p class="iridescent-text">and an AI tutor for algorithms.</p>
+      </div>
+      <p class="story">My agent flags renewal risks across <strong>630+ accounts</strong>. I built <strong>Axiom Engine</strong> because I could follow an algorithm in lecture, then lose track by step three on my own.</p>
+      <p class="availability">Available full-time in June 2027. Also open to internships.</p>
+      <div class="actions">
+        <a href={`${import.meta.env.BASE_URL}projects/g2-churn-risk/`}>G2 case study <span aria-hidden="true">↗</span></a>
+        <a href={`${import.meta.env.BASE_URL}projects/axiom-engine/`}>Axiom Engine <span aria-hidden="true">↗</span></a>
+        <a href="#experience" class="jump">Experience <span aria-hidden="true">↓</span></a>
+      </div>
     </div>
-
-    <div class="hero__evidence" id="hero-evidence">
-      <span>~95% auto-repair rate</span>
-      <span class="hero__evidence-dot">&middot;</span>
-      <span>31 API endpoints</span>
-      <span class="hero__evidence-dot">&middot;</span>
-      <span>219 tests</span>
-      <span class="hero__evidence-dot">&middot;</span>
-      <span>10K+ LoC</span>
+    <div class="example">
+      <button class="try" type="button" aria-controls="algorithm-example" aria-expanded="false">
+        <span class="try-label">Step through Dijkstra’s algorithm</span>
+        <span class="close-label">Close example</span>
+        <span aria-hidden="true">⌄</span>
+      </button>
+      <div id="algorithm-example">
+        <ShortestPath />
+      </div>
     </div>
-
-    <div class="hero__buttons" id="hero-buttons">
-      <a href="#work" class="hero__cta hero__cta--primary">
-        <span>See the Work</span>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 3V13M8 13L3 8M8 13L13 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
-    </div>
-  </div>
-
-  <div class="hero__scroll" id="hero-scroll" aria-hidden="true">
-    <span class="hero__scroll-text">Scroll</span>
-    <div class="hero__scroll-line"></div>
   </div>
 </section>
 
 <style>
   .hero {
     position: relative;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
+    padding-block: clamp(7.25rem, 14vh, 10rem) clamp(2.5rem, 6vh, 5rem);
     overflow: hidden;
   }
-
-  .hero__content {
+  .hero__inner {
     position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.25rem;
-    max-width: 900px;
-  }
-
-  .hero__label {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    letter-spacing: 0.08em;
-    opacity: 0;
-  }
-
-  .hero__name {
-    font-family: var(--font-heading);
-    font-size: var(--text-4xl);
-    font-weight: 600;
-    color: var(--color-text-primary);
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    opacity: 0;
-  }
-
-  .hero__statement {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .hero__statement-line {
-    font-family: var(--font-heading);
-    font-size: var(--text-hero);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    opacity: 0;
-  }
-
-  .hero__statement-line--thin {
-    font-weight: 300;
-    color: var(--color-text-primary);
-  }
-
-  .hero__statement-line--iridescent {
-    font-weight: 500;
-  }
-
-  .hero__motto {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-text-tertiary);
-    letter-spacing: 0.06em;
-    margin-top: 0.75rem;
-    opacity: 0;
-  }
-
-  .hero__statement-sub {
-    font-family: var(--font-body);
-    font-size: var(--text-lg);
-    color: var(--color-text-tertiary);
-    margin-top: 0.75rem;
-    line-height: 1.5;
-    opacity: 0;
-  }
-
-  .hero__evidence {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1.78fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 5rem);
     align-items: center;
-    gap: 0.75rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-text-tertiary);
-    letter-spacing: 0.02em;
-    opacity: 0;
   }
-
-  .hero__evidence-dot {
-    color: var(--color-text-muted);
+  .label { color: var(--color-ir-2); font: 400 var(--text-xs)/1.65 var(--font-mono); letter-spacing: .045em; }
+  .label span::before { content: '·'; margin-inline: .45rem; }
+  h1 { font-size: var(--text-4xl); letter-spacing: -.035em; font-weight: 600; margin: .85rem 0 1.15rem; }
+  .statement {
+    font: 300 clamp(2.25rem, 3.93vw, 3.125rem)/1.11 var(--font-heading);
+    color: var(--color-text-primary);
+    letter-spacing: -.033em;
+    text-wrap: balance;
   }
-
-  .hero__buttons {
-    display: flex;
-    gap: 1rem;
-    margin-top: 0.5rem;
-    opacity: 0;
-  }
-
-  .hero__cta {
+  .statement .iridescent-text { font-weight: 500; margin-top: .16em; }
+  .story { font-size: var(--text-lg); line-height: 1.55; max-width: 60ch; margin-top: 1.3rem; text-wrap: pretty; color: #c9cad5; }
+  .story strong { color: var(--color-text-primary); font-weight: 580; }
+  .availability { color: var(--color-ir-2); font-size: var(--text-sm); margin: 1rem 0 1.4rem; text-wrap: balance; }
+  .actions { display: flex; gap: .8rem; align-items: center; }
+  .actions a {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-heading);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    padding: 0.85rem 2rem;
+    justify-content: center;
+    gap: .5rem;
+    padding: .72rem 1.45rem;
+    color: var(--color-text-primary);
     border-radius: var(--radius-full);
-    text-decoration: none;
-    transition: all 0.25s ease;
+    border: 1px solid rgb(175 186 232 / .28);
+    font: 500 .9rem/1.6 var(--font-heading);
+    transition: border-color .2s, background .2s;
   }
-
-  .hero__cta--primary {
-    color: var(--color-text-primary);
-    background: transparent;
-    border: 1px solid var(--color-border-hover);
+  .actions a:first-child { background: rgb(160 196 240 / .09); border-color: rgb(160 196 240 / .5); }
+  .actions .jump { border-color: transparent; padding-inline: .65rem; color: var(--color-ir-2); }
+  .actions a:hover, .actions a:focus-visible { border-color: var(--color-ir-3); background: rgb(14 165 233 / .08); }
+  .try { display: none; }
+  @media (max-width: 999px) {
+    .hero { padding-block: 6.7rem 1.75rem; }
+    .hero__inner { grid-template-columns: 1fr; gap: .7rem; }
+    .statement { font-size: clamp(1.75rem, 6vw, 3.25rem); }
+    .try {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px; gap: .5rem;
+      font: 500 .84rem/1.4 var(--font-body); color: #c5bafa; cursor: pointer;
+    }
+    .try[aria-expanded="false"] .close-label,
+    .try[aria-expanded="true"] .try-label,
+    .try[aria-expanded="false"] + #algorithm-example { display: none; }
+    .try[aria-expanded="true"] span:last-child { transform: rotate(180deg); }
+    #algorithm-example { padding-block: 1rem; }
   }
-
-  .hero__cta--primary:hover {
-    border-color: var(--color-accent);
-    background: rgba(14, 165, 233, 0.06);
-    transform: translateY(-1px);
-    color: var(--color-text-primary);
-  }
-
-  .hero__cta--ghost {
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border);
-    background: transparent;
-  }
-
-  .hero__cta--ghost:hover {
-    border-color: var(--color-border-hover);
-    color: var(--color-text-primary);
-  }
-
-  .hero__scroll {
-    position: absolute;
-    bottom: 2rem;
-    right: clamp(1.25rem, 3vw, 2.5rem);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    opacity: 0;
-  }
-
-  .hero__scroll-text {
-    font-family: var(--font-mono);
-    font-size: 0.6rem;
-    color: var(--color-text-muted);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    writing-mode: vertical-rl;
-  }
-
-  .hero__scroll-line {
-    width: 1px;
-    height: 40px;
-    background: linear-gradient(to bottom, var(--color-ir-2), transparent);
-    animation: scroll-line 2s ease-in-out infinite;
-  }
-
-  @keyframes scroll-line {
-    0% { opacity: 0; transform: scaleY(0); transform-origin: top; }
-    50% { opacity: 1; transform: scaleY(1); transform-origin: top; }
-    100% { opacity: 0; transform: scaleY(1); transform-origin: bottom; }
-  }
-
   @media (max-width: 768px) {
-    .hero {
-      align-items: center;
-      justify-content: center;
-    }
-
-    .hero__content {
-      align-items: center;
-      text-align: center;
-    }
-
-    .hero__statement-line {
-      font-size: clamp(2rem, 7vw, 3.5rem);
-    }
-
-    .hero__evidence {
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .hero__buttons {
-      flex-direction: column;
-      width: 100%;
-    }
-
-    .hero__cta {
-      justify-content: center;
-      width: 100%;
-    }
-
-    .hero__scroll {
-      display: none;
-    }
+    .hero__inner { text-align: center; }
+    .label span { display: block; }
+    .label span::before { content: none; }
+    .statement { font-size: clamp(1.75rem, 8vw, 2.8rem); }
+    .story { margin-inline: auto; }
+    .actions { justify-content: center; }
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero__label,
-    .hero__name,
-    .hero__statement-line,
-    .hero__statement-sub,
-    .hero__evidence,
-    .hero__buttons,
-    .hero__scroll {
-      opacity: 1;
-    }
+  @media (max-width: 540px) {
+    .hero { padding-block: 6rem 1.1rem; }
+    .hero__inner { gap: .35rem; }
+    h1 { margin: .65rem 0 .9rem; }
+    .story { margin-top: 1rem; }
+    .availability { margin-block: .75rem 1rem; }
+    .actions { gap: .55rem; }
+    .actions a { font-size: clamp(.8rem, 3.5vw, .9rem); padding: .7rem clamp(.65rem, 4vw, 1.25rem); gap: .35rem; }
+    .actions .jump { display: none; }
+  }
+  @media (min-width: 1000px) and (max-height: 640px) {
+    .hero { padding-block: 6rem 1.65rem; }
+    h1 { margin-block: .5rem .7rem; font-size: 2.3rem; }
+    .statement { font-size: min(3.9vw, 2.7rem); }
+    .story { font-size: 1rem; margin-top: .9rem; }
+    .availability { margin-block: .6rem 1rem; }
+    #algorithm-example { max-width: 20rem; margin: auto; }
   }
 </style>
-
 <script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-  gsap.registerPlugin(ScrollTrigger);
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (!reducedMotion) {
-    const tl = gsap.timeline({ delay: 0.5 });
-
-    // Label
-    tl.to('#hero-label', {
-      opacity: 1,
-      duration: 0.5,
-      ease: 'power2.out',
-    })
-    // Name slide up
-    .to('#hero-name', {
-      opacity: 1,
-      y: 0,
-      duration: 0.7,
-      ease: 'power3.out',
-      startAt: { y: 30 },
-    }, '-=0.2')
-    // Statement lines stagger
-    .to('.hero__statement-line', {
-      opacity: 1,
-      y: 0,
-      duration: 0.7,
-      stagger: 0.15,
-      ease: 'power3.out',
-      startAt: { y: 30 },
-    }, '-=0.3')
-    // Motto
-    .to('#hero-motto', {
-      opacity: 1,
-      y: 0,
-      duration: 0.5,
-      ease: 'power2.out',
-      startAt: { y: 10 },
-    }, '-=0.2')
-    // Statement sub
-    .to('.hero__statement-sub', {
-      opacity: 1,
-      y: 0,
-      duration: 0.6,
-      ease: 'power3.out',
-      startAt: { y: 20 },
-    }, '-=0.3')
-    // Evidence strip
-    .to('#hero-evidence', {
-      opacity: 1,
-      duration: 0.5,
-      ease: 'power2.out',
-    }, '-=0.2')
-    // CTA buttons
-    .to('#hero-buttons', {
-      opacity: 1,
-      y: 0,
-      duration: 0.6,
-      ease: 'power3.out',
-      startAt: { y: 15 },
-    }, '-=0.1')
-    // Scroll indicator
-    .to('#hero-scroll', {
-      opacity: 1,
-      duration: 0.5,
-      ease: 'power2.out',
-    }, '-=0.3');
-
-    // Parallax exit on scroll
-    ScrollTrigger.create({
-      trigger: '.hero',
-      start: 'top top',
-      end: 'bottom top',
-      scrub: true,
-      onUpdate: (self) => {
-        const p = self.progress;
-        gsap.set('#hero-name', { y: -p * 120 });
-        gsap.set('#hero-statement', { y: -p * 90 });
-        gsap.set('#hero-evidence', { y: -p * 60 });
-        gsap.set('#hero-buttons', { y: -p * 40, opacity: 1 - p * 2 });
-      },
-    });
-  }
+  const toggle = document.querySelector<HTMLButtonElement>('.try');
+  toggle?.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  });
 </script>
