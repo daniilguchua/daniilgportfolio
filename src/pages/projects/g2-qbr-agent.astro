@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
-import { caseStudies } from '../../data/caseStudies';
+import { caseStudies, qbrMonthlySavings } from '../../data/caseStudies';
 const study = caseStudies.find(item => item.slug === 'g2-qbr-agent')!;
 ---
 <BaseLayout title="QBR Agent at G2 — Daniil Guchua" description="How I built a Claude skill that turns hours of business-review prep into one command: parallel data agents, a sourced strategy brief, eval-gated releases and a send gate that keeps internal notes out of the customer copy.">
@@ -238,7 +238,7 @@ const study = caseStudies.find(item => item.slug === 'g2-qbr-agent')!;
       </div>
       <div class="kpis three">
         <div class="kpi"><span class="v">5×</span><span class="l">Review capacity, 56 → 284 reviews a month</span></div>
-        <div class="kpi"><span class="v">1000+</span><span class="l">Hours saved monthly</span></div>
+        <div class="kpi"><span class="v">{qbrMonthlySavings.value}</span><span class="l">{qbrMonthlySavings.label}</span></div>
         <div class="kpi"><span class="v">8 → 1</span><span class="l">QBR and deck tools consolidated into one system</span></div>
       </div>
       <div class="split">

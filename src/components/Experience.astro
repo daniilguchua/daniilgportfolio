@@ -1,4 +1,5 @@
 ---
+import { qbrMonthlySavings } from '../data/caseStudies';
 interface Props { highlights?: boolean }
 const { highlights = false } = Astro.props;
 const section = highlights ? 'highlights' : 'experience';
@@ -88,7 +89,7 @@ const earlierRoles = [
               <a href="https://ai.g2.com/aeo-leaderboard" target="_blank" rel="noopener noreferrer">Live leaderboard <span aria-hidden="true">↗</span></a>
             </li>
             <li>
-              <strong>Business review automation.</strong> I built a Claude workflow that cites the source of every figure and generates editable review decks. It increased review capacity <b>5×</b> and saved 28 customer success managers a combined <b>250+ hours a month</b>.
+              <strong>Business review automation.</strong> I built a Claude workflow that cites the source of every figure and generates editable review decks. It increased review capacity <b>5×</b> and saved 28 customer success managers a combined <b>{qbrMonthlySavings.value} hours per month</b>.
               <a href={`${base}projects/g2-qbr-agent/`}>QBR case study <span aria-hidden="true">↗</span></a>
             </li>
           </ul>
@@ -118,7 +119,7 @@ const earlierRoles = [
             <strong>Rollout and outcomes.</strong> I continue to refine the agent in weekly reviews with Customer Success leadership. When response rates fell by two thirds between the first and third alerts, I added shorter follow-ups and manager escalation. Flagged accounts moved up a risk band <b>5× as often as they moved down</b>. Scores for critical accounts improved <b>18%</b>, with a projected annual churn reduction of <b>about $1M</b>.
           </li>
           <li>
-            <strong>Quarterly business reviews.</strong> Built and deployed G2’s AI business review automation end to end, from proof of concept to production. Integrated eight data systems and consolidated eight review and presentation tools into a single Claude workflow that cites the source of each figure and generates editable, customer-ready decks. Increased QBR capacity <b>5×</b>, saved <b>28 CSMs a combined 250+ hours per month</b> and expanded the rollout to every account manager through Sales Enablement.
+            <strong>Quarterly business reviews.</strong> Built and deployed G2’s AI business review automation end to end, from proof of concept to production. Integrated eight data systems and consolidated eight review and presentation tools into a single Claude workflow that cites the source of each figure and generates editable, customer-ready decks. Increased QBR capacity <b>5×</b>, saved <b>28 CSMs a combined {qbrMonthlySavings.value} hours per month</b> and expanded the rollout to every account manager through Sales Enablement.
             <a href={`${base}projects/g2-qbr-agent/`}>QBR case study <span aria-hidden="true">↗</span></a>
           </li>
           <li>

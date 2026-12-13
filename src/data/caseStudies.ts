@@ -1,3 +1,5 @@
+export const qbrMonthlySavings = { value: '500+', label: 'Hours saved monthly' } as const;
+
 export const caseStudies = [
   {
     slug: 'g2-churn-risk',
@@ -33,7 +35,7 @@ export const caseStudies = [
     summary: 'A Claude skill that turns 3–5 hours of business-review prep into one command. It reads nine GTM systems, cites a source for every figure, and builds an editable deck that cannot leave with internal notes in it.',
     stats: [
       { value: '5×', label: 'Review capacity, 56 → 284 a month' },
-      { value: '1000+', label: 'Hours saved monthly' },
+      qbrMonthlySavings,
       { value: '9', label: 'GTM systems per review' },
       { value: '7', label: 'Eval-gated releases in 3 weeks' },
     ],
