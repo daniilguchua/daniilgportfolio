@@ -1,10 +1,11 @@
 ---
 title: "Axiom Engine"
-subtitle: "An AI platform with a self-healing compiler that auto-repairs ~95% of broken LLM output — saving money, cutting latency, and proving that reliable AI doesn't have to be expensive"
+subtitle: "An interactive algorithm tutor with computed steps, source-linked PDF lessons and a four-stage diagram repair pipeline."
 date: 2024-12-01
 type: case-study
 tags: ["Python", "Flask", "Google Gemini", "LangChain", "FAISS", "RAG", "Mermaid.js", "Three.js", "Docker", "SQLite", "pytest"]
 thumbnail: "/images/axiom-preview.png"
+liveUrl: "https://axiom-engine-kappa.vercel.app/"
 sourceUrl: "https://github.com/daniilguchua/axiom-engine"
 featured: true
 flagship: true
@@ -23,22 +24,13 @@ I also built a PDF workspace. In the sample lesson, a student can ask why a bina
 
 | Metric | Value |
 |--------|-------|
-| Self-Healing Rate | ~95% auto-repair |
-| End-to-End Latency | &lt;2s query to render |
-| Repaired Free | ~85% fixed without any API call |
-| Lines of Code | 10,000+ across 64 source files |
-| API Endpoints | Flask routes for lessons, tutoring, PDFs and diagrams |
-| AI Personas | 3 (Explorer, Engineer, Architect) |
-| Prompt Injection Patterns | 11 compiled regex detectors |
-| Test Infrastructure | 10 modules, 23 fixtures |
-
-## The Thesis: Self-Healing Is the Future of AI
-
-Every AI system that generates code has the same problem: LLMs are unreliable. They hallucinate syntax, break formatting, and produce output that fails to compile. The industry standard response is to retry — burn another API call, wait another 3-10 seconds, spend another $0.003. At scale, this adds up fast.
-
-Axiom Engine takes a different approach: **heal the output instead of regenerating it.** A 4-tier repair pipeline catches broken Mermaid syntax at the cheapest level possible — 23 regex transforms fix ~60% of failures in 5ms for $0. Only the hardest cases escalate to LLM-assisted repair. The result: ~95% auto-repair rate, ~85% resolved without spending a cent on API calls.
-
-This isn't just an optimization. It's an architecture pattern that applies everywhere AI generates structured output — code, SQL, config files, API responses. As AI systems move into production, the ones that **heal themselves** will outcompete the ones that retry blindly.
+| Guided algorithms | 5, including Dijkstra’s algorithm and binary search |
+| Teaching levels | 3 — Explorer, Engineer and Architect |
+| Diagram repair | 4 stages, starting with local syntax checks |
+| Flask routes | 33 across 10 blueprints, excluding the homepage and static assets |
+| Automated tests | 253 passing across 13 test modules |
+| Largest guided graph | 15 stops and 22 roads in the city grid challenge |
+| Binary search | Up to 32 values |
 
 ## The Problem
 
@@ -48,7 +40,7 @@ Existing algorithm visualization tools are static, pre-built, and limited. Stude
 
 Axiom Engine is a full-stack platform that uses AI to **generate, render, and self-heal** interactive algorithm visualizations from natural language descriptions. You describe an algorithm — anything from Dijkstra's to backpropagation to transformer self-attention — and the system generates a complete step-by-step visual simulation with Mermaid flowcharts, markdown narratives, data table overlays, and step analysis tracking.
 
-I built a Python solver for five guided algorithms so the tutor can explain each step using the actual values from the computation. It features a 4-tier self-healing Mermaid compiler that achieves ~95% automatic repair, a complete RAG document pipeline, semantic caching, and three distinct AI teaching personas.
+I wrote Python solvers for five guided algorithms. When someone asks about a node, Axiom recomputes the state for that step and sends the tutor the selected element, the input and the previous step. A revision check prevents an answer from using an outdated trace.
 
 ## Architecture
 
@@ -57,36 +49,36 @@ The full request lifecycle — from user query to cached, verified render:
 1. **Validate** — 11 compiled regex injection patterns screen every input
 2. **Cache Lookup** — SHA-256 exact match → cosine similarity ≥0.80 semantic search → hit = instant serve, miss = continue
 3. **Persona Selection** — Explorer, Engineer, or Architect loaded via Strategy pattern (swaps prompt, temperature, complexity)
-4. **Gemini Generation** — Streaming response from Gemini (~847 tokens, ~1.2s)
-5. **Repair Pipeline** — 4-tier escalation: T1 regex (5ms, $0, ~60% fixed) → T2 JS sanitizer (10ms, $0, ~85%) → T3 LLM + Python (~3s) → T4 LLM + Full (~5s, ~95% total)
+4. **Gemini generation** — Stream the response and retry temporary service errors with a backup model.
+5. **Repair pipeline** — Run local Python and JavaScript checks before escalating to model-assisted repair.
 6. **Render** — Mermaid.js compile to interactive flowchart
 7. **Verify & Cache** — Only verified-complete simulations are cached for 24h
 
 The system follows a layered architecture:
 
-- **Client Layer** — 10-module vanilla JavaScript IIFE frontend, Three.js 3,000+ particle neural background with custom GLSL shaders, Mermaid.js rendering, svg-pan-zoom interactions
-- **API Layer** — Flask backend with 8 blueprints: chat, upload, repair, feedback, session, health, debug, node_inspect
+- **Client layer** — JavaScript, interactive SVG diagrams, Mermaid.js, playback controls and browser-local history
+- **API layer** — 33 Flask routes across 10 blueprints, including guided lessons and PDF tutoring
 - **Middleware** — Cross-cutting concerns: `@rate_limit`, `@validate_session`, `@require_api_key`, `InputValidator` with 11 compiled injection patterns
 - **Core Services** — Persona engine (Strategy pattern), Mermaid sanitizer (23+ regex), session manager (RLock, TTL, LRU), repair tester (5-pipeline benchmark)
 - **Cache Layer** — Facade pattern delegating to: semantic cache, repair tracker, repair logger, feedback logger, SQLite database
-- **External Services** — Google Gemini (streaming generation), Gemini Embeddings (768-dim), FAISS IndexFlatL2
+- **External Services** — Google Gemini (streaming generation), Gemini Embeddings, FAISS IndexFlatL2
 
 ## Self-Healing Mermaid Compiler
 
-This is Axiom's most novel technical feature — and its core economic argument. LLMs produce syntactically broken Mermaid code ~30-40% of the time — bad escaping, malformed arrows, corrupted brackets, CSS-like properties in the wrong format, run-on statements. The naive fix (retry the API call) costs $0.003 and 3-10 seconds every time. At scale, that's unsustainable.
+A missing pipe in an edge label can prevent an entire diagram from rendering. Asking the model to regenerate the graph can change the example a student was following. I wanted to preserve the original diagram whenever a local repair was enough.
 
 Axiom fixes them automatically through a **4-tier escalation system** — cheapest first:
 
-### Tier 1 — Python Regex Sanitizer (~5ms, free)
-23+ ordered regex transformations in `sanitize_mermaid_code()`. Order matters — earlier transforms create the conditions for later ones to match correctly. This is essentially a **hand-written Mermaid syntax repair compiler**: force LR layout, convert escaped newlines, fix malformed subgraphs, split run-on statements, repair broken CSS properties, normalize edge labels, and more. Handles ~60% of failures.
+### Tier 1 — Python Regex Sanitizer
+23+ ordered regex transformations in `sanitize_mermaid_code()`. Order matters — earlier transforms create the conditions for later ones to match correctly. This is essentially a **hand-written Mermaid syntax repair compiler**: force LR layout, convert escaped newlines, fix malformed subgraphs, split run-on statements, repair broken CSS properties, normalize edge labels, and more.
 
-### Tier 2 — Python + JavaScript Sanitizer (~10ms, free)
-13-phase JavaScript pipeline with a key innovation: **string literal masking** (borrowed from compiler design). Phase 2 replaces quoted strings with `__PROTECTED_n__` tokens, structural fixes are applied safely, then Phase 9 restores originals. This prevents the common pitfall of regex tools corrupting text inside quotes. Handles ~25% more.
+### Tier 2 — Python + JavaScript Sanitizer
+13-phase JavaScript pipeline with a key innovation: **string literal masking** (borrowed from compiler design). Phase 2 replaces quoted strings with `__PROTECTED_n__` tokens, structural fixes are applied safely, then Phase 9 restores originals. This prevents the common pitfall of regex tools corrupting text inside quotes.
 
-### Tier 3 — LLM Repair + Python Sanitizer (~3-10s, API cost)
+### Tier 3 — LLM Repair + Python Sanitizer
 Sends broken Mermaid code to Gemini with a specialized repair prompt. The LLM returns corrected code, which passes through the Python sanitizer for additional cleanup.
 
-### Tier 4 — LLM Repair + Full Pipeline (~3-10s, API cost)
+### Tier 4 — LLM Repair + Full Pipeline
 LLM repair output passes through both Python and JavaScript sanitizers. Last resort before graceful degradation.
 
 ### What This Looks Like in Practice
@@ -121,18 +113,7 @@ graph LR
   style A fill:#f9f,stroke:#333     ✓
 ```
 
-4 syntax errors caught and repaired by 23 regex transforms in 5ms. No API call. No retry. No cost.
-
-### The Cost Argument
-
-| Approach | Latency | Cost per Fix | Annual Cost (10K queries/day, 40% failure rate) |
-|----------|---------|-------------|------------------------------------------------|
-| Retry (industry standard) | 3-10s | $0.003 | ~$4,380/year |
-| Tier 1 regex repair | 5ms | $0 | $0 |
-| Tier 1+2 local repair | 15ms | $0 | $0 |
-| Axiom full pipeline | &lt;2s avg | ~$0.0005 avg | ~$730/year |
-
-By resolving ~85% of failures locally, Axiom cuts repair costs by ~83% compared to naive retry. The remaining ~15% escalate to LLM-assisted repair only when local fixes genuinely can't handle the complexity.
+The local checks repair this example without a second model call.
 
 **Ghost Testing:** In the background, `ghostCaptureAndTest()` automatically captures raw LLM output, runs it through all 5 sanitization pipeline combinations, attempts to render each, and logs results — producing data-driven insights without blocking the user.
 
@@ -157,10 +138,9 @@ This is early MLOps infrastructure: structured data collection with clear labeli
 
 For PDFs with selectable text, Axiom uses page references to connect explanations to the source.
 
-1. **Document Ingestion** — PyMuPDF extraction with page-level metadata → RecursiveCharacterTextSplitter (1,000 chars, 100-char overlap) → Google `gemini-embedding-001` (768-dim vectors) → FAISS `IndexFlatL2`
-2. **Smart Intent Routing** — 41 phrase-based trigger patterns (not bare keywords) classify every query into: `DOCUMENT_QA`, `DOCUMENT_SIMULATION`, `NEW_SIMULATION`, or `GENERAL_QA`
-3. **Query-Time Retrieval** — Top-6 chunks with word-level deduplication (>60% overlap filtering), formatted with page citations
-4. **Persona-Specific Prompts** — Each persona has dedicated document Q&A system prompts with citation rules, depth calibration, and formatting guidance
+1. **Index the document.** PyMuPDF extracts text and page numbers. LangChain splits the text into overlapping chunks, and FAISS indexes the vectors returned by `gemini-embedding-001`.
+2. **Find the evidence.** For longer documents, Axiom combines semantic retrieval with keyword matches. A student can narrow the search to a specific page.
+3. **Check the citations.** The model returns passage IDs. The server checks those IDs and retrieves the actual page text for highlighting.
 
 ## AI Persona System (Strategy Pattern)
 
@@ -232,26 +212,24 @@ Chart.js analytics dashboard showing repair tier distribution, cache hit rates, 
 
 ## Engineering Challenges
 
-**Repairing model output.** In Axiom, roughly 30–40% of generated Mermaid diagrams had syntax errors. I built a four-stage repair pipeline with 23 ordered regex transforms and a 13-phase JavaScript sanitizer that masks string literals. The first two stages fix about 85% of failures locally. With model-assisted repair, the total reaches about 95%.
+**Repairing model output.** A quoted label can contain the same punctuation as a broken edge. I mask strings before rewriting the diagram structure and restore them before rendering.
 
 **The State Continuity Problem:** "Generate More" requests have no memory of algorithm state. Engineered a context injection system feeding last 3 rendered graphs + step_analysis objects back into the prompt, preserving correctness across continuation chains.
 
-**The Cost Control Problem:** Every API call costs money. Built a three-layer stack: semantic cache, broken simulation tracker with retry budgets, and local-first repair resolving ~85% of failures in Tier 1/2 for free.
+**Cost control.** Axiom checks the cache and tries local syntax repairs before requesting another generation. Retry budgets limit repeated attempts on the same broken diagram.
 
 **The Concurrency Problem:** Multiple users sharing Flask with in-memory state. Production-grade sessions with RLock, TTL (60 min), background daemon cleanup (5 min), LRU eviction at 1,000 sessions.
 
 ## Tech Stack
 
 - **Backend**: Python, Flask, Google Gemini, LangChain, FAISS, PyMuPDF, SQLite (WAL), Pydantic
-- **Frontend**: Vanilla JavaScript (10-module IIFE), Mermaid.js 11.3, Three.js r128, svg-pan-zoom, marked.js, Prism.js, Chart.js, GSAP
+- **Frontend** — JavaScript, SVG, Mermaid.js, marked.js and Prism.js
 - **Testing**: pytest, pytest-mock, pytest-cov, freezegun
-- **Infrastructure**: Docker (Python 3.9-slim), Docker Compose, GitHub Actions CI/CD
+- **Infrastructure** — Docker, Docker Compose, GitHub Actions and Vercel
 
 ## What I Learned
 
-The hardest part of AI-powered code generation isn't the generation — it's making the output **reliable**. The self-healing pipeline was born out of necessity: early versions had a ~40% success rate. Engineering the repair system to ~95% required deep understanding of Mermaid internals, regex ordering dependencies, and the insight that string literal masking (from compiler design) could prevent structural fixes from corrupting text content.
-
-The bigger insight was economic: **healing is cheaper than regenerating.** Every retry burns API credits and latency. By investing in deterministic repair layers (regex, AST-level transforms), you push the cost curve down dramatically — ~85% of failures resolved for $0. This pattern generalizes: any system where an LLM produces structured output (code, SQL, configs, API schemas) can benefit from a tiered local-repair-first architecture.
+A tutor can explain a calculation convincingly even when the numbers are wrong. I learned to separate the calculation from the explanation. Changing an edge weight triggers a fresh run of the solver, and the student can compare it with the original route.
 
 This project also pushed me to architect a real production system: a Facade pattern for the cache layer, Strategy pattern for personas, thread-safe session management with daemon cleanup, and a forward-compatible schema migration system. The ghost testing infrastructure is designed to eventually train an ML repair model — turning the self-healing pipeline from hand-written rules into a learned system.
 

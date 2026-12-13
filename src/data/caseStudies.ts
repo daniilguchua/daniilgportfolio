@@ -21,9 +21,9 @@ export const caseStudies = [
     context: 'Independent project · AI infrastructure',
     summary: 'I built an AI tutor that turns algorithm questions into interactive diagrams. Its compiler repairs broken model output before students see it.',
     stats: [
-      { value: '~95%', label: 'Broken diagrams repaired' },
-      { value: '31', label: 'API endpoints' },
-      { value: '219', label: 'Tests' },
+      { value: '5', label: 'Guided algorithms' },
+      { value: '33', label: 'Flask routes' },
+      { value: '253', label: 'Tests' },
       { value: '4', label: 'Repair tiers' },
     ],
   },

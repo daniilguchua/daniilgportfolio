@@ -18,12 +18,19 @@ const { Content } = await render(project);
 const axiom = caseStudies.find(study => study.slug === project.id);
 ---
 
-<BaseLayout title={`${project.data.title} — Daniil Guchua`} description={project.data.description}>
+<BaseLayout title={`${project.data.title} — Daniil Guchua`} description={project.data.description} image={project.data.thumbnail}>
   <article class="project-page">
     {axiom ? (
       <>
         <CaseStudyHeader study={axiom}>{axiom.summary}</CaseStudyHeader>
         <div class="container project-page__overview">
+          {project.data.thumbnail && project.data.liveUrl && (
+            <a class="axiom-preview" href={project.data.liveUrl}>
+              <img src={import.meta.env.BASE_URL + project.data.thumbnail.slice(1)} width="1320" height="790"
+                alt="Dijkstra’s algorithm in Axiom. The route through B lowers the cost to C from 5 to 3." />
+              <span>Try Axiom Engine ↗</span>
+            </a>
+          )}
           <details>
             <summary>Explore the compiler and architecture</summary>
             <AxiomShowcase />
@@ -85,6 +92,9 @@ const axiom = caseStudies.find(study => study.slug === project.id);
   .project-page__overview details { border-block: 1px solid var(--color-border); margin-bottom: 1rem; }
   .project-page__overview summary { cursor: pointer; color: var(--color-text-primary); padding: 1rem .1rem; }
   .project-page__overview a { display: inline-block; }
+  .project-page__overview .axiom-preview { display: block; margin-bottom: 1.25rem; color: #c3aff0; font-weight: 600; }
+  .axiom-preview img { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: 14px; margin-bottom: .8rem; }
+  .axiom-preview:hover span { text-decoration: underline; }
   .prose { min-width: 0; overflow-wrap: anywhere; }
   .project-page__content.axiom-content { max-width: 1080px; }
   .axiom-content .prose { max-width: 76ch; }

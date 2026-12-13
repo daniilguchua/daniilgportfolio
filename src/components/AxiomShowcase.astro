@@ -15,7 +15,7 @@
         <p class="work__terminal-line t-dim"><span class="t-ts">[00:00.012]</span> <span class="t-kw">VALIDATE</span> input sanitized &mdash; 11 injection patterns screened <span class="t-pass">&#x2713;</span></p>
         <p class="work__terminal-line t-dim"><span class="t-ts">[00:00.034]</span> <span class="t-kw">CACHE</span> SHA-256 miss &rarr; cosine search (&ge;0.80) &rarr; miss</p>
         <p class="work__terminal-line"><span class="t-ts">[00:00.041]</span> <span class="t-kw t-kw--purple">PERSONA</span> Explorer loaded <span class="t-dim">(temp=0.55, nodes~6, analogies=ON)</span></p>
-        <p class="work__terminal-line t-stream"><span class="t-ts">[00:00.089]</span> <span class="t-kw t-kw--purple">STREAM</span> Gemini 2.5 Pro &rarr; 847 tokens <span class="t-dim">(1.2s, $0.003)</span></p>
+        <p class="work__terminal-line t-stream"><span class="t-ts">[00:00.089]</span> <span class="t-kw t-kw--purple">STREAM</span> Gemini &rarr; 847 tokens <span class="t-dim">(1.2s, $0.003)</span></p>
         <p class="work__terminal-line"><span class="t-ts">[00:01.301]</span> <span class="t-kw">REPAIR</span> Tier 1: 23 regex &rarr; <span class="t-pass">PASS</span> <span class="t-dim">(5ms, $0)</span></p>
         <p class="work__terminal-line"><span class="t-ts">[00:01.306]</span> <span class="t-kw">RENDER</span> Mermaid compile &rarr; 6 nodes, 7 edges <span class="t-pass">&#x2713;</span></p>
         <p class="work__terminal-line t-success"><span class="t-ts">[00:01.340]</span> <span class="t-kw t-kw--green">DONE</span> Pipeline complete &mdash; cached for 24h <span class="t-pass">&#x2713; &#x2713;</span></p>
@@ -29,11 +29,11 @@
   <div class="work__features-grid">
     <div class="work__feature-card">
       <span class="work__feature-title">Self-Healing Mermaid Compiler</span>
-      <p class="work__feature-desc">Hand-written syntax repair compiler. 4-tier escalation: 23 ordered regex transforms (5ms, $0) &rarr; 13-phase JS sanitizer with string literal masking from compiler design (10ms, $0) &rarr; LLM-assisted repair. ~95% auto-repair, ~85% at zero cost. Cuts repair spend 83% vs naive retry.</p>
+      <p class="work__feature-desc">Hand-written syntax repair compiler. 4-tier escalation: 23 ordered regex transforms (5ms, $0) &rarr; 13-phase JS sanitizer with string literal masking from compiler design (10ms, $0) &rarr; LLM-assisted repair. Axiom calls the model for repair only if the local checks fail.</p>
     </div>
     <div class="work__feature-card">
       <span class="work__feature-title">Production RAG Pipeline</span>
-      <p class="work__feature-desc">PyMuPDF extraction &rarr; LangChain RecursiveCharacterTextSplitter (1K chars, 100 overlap) &rarr; 768-dim Gemini embeddings &rarr; FAISS IndexFlatL2 vector search &rarr; top-6 retrieval with word-level deduplication (&gt;60% overlap filtering). 41 phrase-based intent triggers route across 4 response modes.</p>
+      <p class="work__feature-desc">PyMuPDF keeps page numbers attached to the text. Axiom searches Gemini embeddings with FAISS, then maps the tutor’s citations back to passages the learner can open.</p>
     </div>
     <div class="work__feature-card">
       <span class="work__feature-title">Semantic Caching System</span>
